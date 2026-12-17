@@ -1,11 +1,11 @@
-const CACHE_NAME = 'project-atlant-pro-v13';
-const DYNAMIC_CACHE_NAME = 'project-atlant-pro-dynamic-v13';
+const CACHE_NAME = 'project-atlant-pro-v14';
+const DYNAMIC_CACHE_NAME = 'project-atlant-pro-dynamic-v14';
 
 // Статические ресурсы для стратегии Cache First
 const STATIC_ASSETS = [
     './',
     './index.html',
-    './diary.css',
+    './diary.css','./news.json',
     './plans.js',
     './diary-excel.js',
     './exceljs.min.js',

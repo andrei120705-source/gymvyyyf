@@ -365,3 +365,17 @@ dialog.intro {
 #app .clock-panel progress { appearance: none; border: 0; border-radius: 6px; overflow: hidden; }
 .clock-panel progress::-webkit-progress-bar { background: #41464c; }
 .clock-panel progress::-webkit-progress-value { background: var(--lime); }
+#app .clock-panel.folded {left:auto;right:12px;transform:none;width:auto;border-radius:22px;padding:3px;font-variant-numeric:tabular-nums}
+.clock-panel.folded button{color:var(--lime);padding-inline:14px}
+.arm-news {padding:20px 0 120px;min-width:0;width:100%}
+.arm-news h1{font-size:clamp(23px,6vw,34px);font-weight:850;letter-spacing:-.04em}
+.sources{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+.sources button,.arm-news p button{background:#89958024;border-radius:18px;padding:10px 12px;font-size:13px;font-weight:650}
+.sources button[aria-pressed=true]{background:var(--lime);color:#15200b}
+.videos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:22px 14px;margin-top:12px}
+.videos a>div{position:relative;overflow:hidden;border-radius:18px;aspect-ratio:16/9;background:#17241b}
+.videos img{width:100%;height:100%;object-fit:cover}
+.videos b{position:absolute;bottom:10px;left:10px;padding:6px 14px;border-radius:20px;background:var(--lime);color:#142009}
+.videos small{display:block;margin:10px 0 4px;opacity:.75}
+.videos strong{display:block;line-height:1.35}
+@media(max-width:420px){#app .diary-nav button span{font-size:10px} .clock-row{gap:3px} .clock-row button{min-width:30px;padding-inline:5px} .clock-row .clock-main{padding-inline:8px}}
