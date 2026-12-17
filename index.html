@@ -7,16 +7,19 @@
     <title>Дневник Тренировок PRO</title>
 
     <!-- Иконки приложения (Favicon и PWA) -->
-    <link rel="icon" type="image/png" href="./icon.png">
-    <link rel="apple-touch-icon" href="./icon.png">
-    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="/icon.png">
+    <link rel="apple-touch-icon" href="/icon.png">
+    <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#3b82f6">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Дневник PRO">
 
+    <!-- SortableJS (Drag-and-Drop) -->
+    <script defer src="./Sortable.min.js"></script>
+
     <!-- Tailwind CSS -->
-    <script src="./tailwind.js" onerror="this.onerror=null; this.src='https://cdn.tailwindcss.com';"></script>
+    <script src="./tailwind.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -25,7 +28,7 @@
         // Безопасная установка темы до рендера с обработкой SecurityError (если localStorage заблокирован)
         let isDarkTheme = false;
         try {
-            if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            if (localStorage.theme === 'dark' || (!('theme' in localStorage))) {
                 isDarkTheme = true;
             }
         } catch (e) {
@@ -41,13 +44,12 @@
         }
     </script>
     <!-- Vue 3 -->
-    <script src="vue.global.prod.js"
-        onerror="this.onerror=null; this.src='https://unpkg.com/vue@3/dist/vue.global.prod.js';"></script>
+    <script src="./vue.global.prod.js"></script>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
     <!-- Chart.js -->
-    <script src="chart.js" onerror="this.onerror=null; this.src='https://cdn.jsdelivr.net/npm/chart.js';"></script>
+    <script src="./chart.js"></script>
 
     <style>
         :root,
@@ -572,6 +574,12 @@
             animation: spin-slow 20s linear infinite;
         }
     </style>
+    <link rel="stylesheet" href="./diary.css">
+    <script src="./arm-catalog.js"></script>
+    <script src="./kidyn-plans.js"></script>
+    <script src="./vault.js"></script><script src="./purify.min.js"></script><script src="./plans.js"></script>
+    <script src="./diary-excel.js"></script>
+    <script defer src="./exceljs.min.js"></script>
 </head>
 
 <body class="text-slate-900 dark:text-slate-100 min-h-screen selection-primary overflow-x-hidden">
@@ -610,6 +618,61 @@
     </script>
 
     <div id="app">
+        <dialog ref="library" class="library" aria-labelledby="library-title" @click.self="library.close()">
+            <section>
+                <div class="library-head">
+                    <div class="library-line">
+                        <h2 id="library-title">Армрестлинг</h2>
+                        <button aria-label="Закрыть каталог" @click="library.close()">×</button>
+                    </div>
+                    <input type="search" v-model="query" autofocus aria-label="Поиск упражнений"
+                        placeholder="Название, мышцы или инвентарь">
+                    <div class="library-line">
+                        <select v-model="group" aria-label="Направление">
+                            <option value="">Все направления</option>
+                            <option v-for="item in groups" :key="item">{{ item }}</option>
+                        </select>
+                        <select v-model="channel" aria-label="Канал">
+                            <option value="">Оба канала</option>
+                            <option>@LaDenny2000</option>
+                            <option>@XandrWolf</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="library-list" ref="libraryList">
+                    <article v-for="item in results" :key="item.name">
+                        <div class="exercise-choice">
+                            <label>
+                                <input type="checkbox" v-model="selection" :value="item.name" :aria-label="'Выбрать ' + item.name">
+                            </label>
+                            <a class="video-link" :href="item.video.url" target="_blank" rel="noopener noreferrer"
+                                :title="item.video.title">
+                                {{ item.name }}
+                                <small v-if="item.video.caption">{{ item.video.caption }}</small>
+                                <small>{{ item.group }} · {{ "▶ YouTube · " + item.video.author }} ↗</small>
+                            </a>
+                        </div>
+                        <details>
+                            <summary>Техника и инвентарь</summary>
+                            <a v-if="item.extraVideo" class="extra-video" :href="item.extraVideo.url"
+                                target="_blank" rel="noopener noreferrer">
+                                ▶ {{ item.extraVideo.title }} · {{ item.extraVideo.author }} ↗
+                            </a>
+                            <p><b>Инвентарь</b> {{ item.gear }}</p>
+                            <p><b>Положение</b> {{ item.position }}</p>
+                            <p><b>Мышцы и связки</b> {{ item.muscles }}</p>
+                        </details>
+                    </article>
+                    <p v-if="!results.length">Ничего не найдено. <button @click="resetFilters">Сбросить фильтры</button></p>
+                </div>
+                <footer class="library-line">
+                    <button @click="selection = []" :disabled="!selection.length">Очистить</button>
+                    <button class="library-action" :disabled="!selection.length" @click="applySelection">
+                        {{ currentView === 'home' ? 'Создать тренировку' : 'Добавить' }} · {{ selection.length }}
+                    </button>
+                </footer>
+            </section>
+        </dialog>
         <!-- Офлайн-индикатор -->
         <transition name="slide-up">
             <div v-if="isOffline"
@@ -631,28 +694,16 @@
         <!-- Оболочка с динамическим фоном -->
         <div class="fixed inset-0 transition-all duration-700 -z-10" :style="backgroundStyle"></div>
 
-        <div class="max-w-3xl mx-auto p-4 md:p-6 lg:p-8 flex flex-col min-h-screen pb-24">
+        <div class="diary-frame max-w-3xl mx-auto p-4 md:p-6 lg:p-8 flex flex-col min-h-screen pb-24">
 
             <transition name="fade" mode="out-in">
                 <!-- Главный экран: Список тренировок -->
-                <div v-if="currentView === 'home'" key="home" class="space-y-8 flex-grow">
-                    <header class="flex justify-between items-center mt-4">
-                        <div class="flex items-center gap-4">
-                            <img src="icon.png" alt="Логотип"
-                                class="w-14 h-14 rounded-2xl shadow-md border border-slate-200/50 dark:border-slate-700/50 object-cover bg-white dark:bg-slate-800"
-                                onerror="this.style.display='none'">
-                            <div>
-                                <h1 class="text-4xl font-extrabold tracking-tight bg-clip-text text-transparent transition-all duration-500"
-                                    :style="'background-image: linear-gradient(to right, ' + themeGradient.from + ', ' + themeGradient.to + ')'">
-                                    Дневник
-                                </h1>
-                                <p class="text-slate-500 dark:text-slate-400 text-sm mt-1 font-medium">Твоя история прогресса</p>
-                            </div>
-                        </div>
-
+                <div v-if="currentView === 'home'" key="home" class="dashboard">
+                    <header class="dash-header">
+                        <h1>Дневник<span>.</span></h1>
                         <div class="flex items-center gap-3">
-                            <!-- Кнопка установки PWA / Скачать приложение -->
-                            <button v-if="!isStandalone" @click="handleInstallClick"
+                            <button class="text-xs font-bold py-3" @click="vault.toggle()">{{vault.protected()?'Закрыть':'Задать код'}}</button><!-- Кнопка установки PWA / Скачать приложение -->
+                            <button @click="handleInstallClick"
                                 class="w-11 h-11 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 hover:scale-105 active:scale-95 transition-all flex items-center justify-center shadow-sm relative group"
                                 title="Скачать приложение (Установить)">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -756,24 +807,23 @@
                         </div>
                     </header>
 
-                    <!-- Поиск -->
-                    <div class="relative w-full">
-                        <svg class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                        </svg>
-                        <input v-model="searchQuery" type="text" placeholder="Поиск тренировок..."
-                            class="w-full pl-12 pr-12 py-3.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all text-base font-semibold" />
-                        <button v-if="searchQuery || filterDate" @click="clearFilters"
-                            class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 transition-colors p-1"
-                            title="Сбросить фильтры">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path>
-                            </svg>
+                    <div class="planner">
+                    <div class="training-actions">
+                        <button class="library-hero" @click="openLibrary">
+                            <span>
+                                <small>LaDenny2000 × XandrWolf</small>
+                                <strong>Армрестлинг</strong>
+                                <span>{{ armCatalog.length }} упражнения &nbsp; ↗</span>
+                            </span>
+                            <img class="dumbbell" src="./dumbbell.png" alt="">
+                        </button>
+                        <button class="start-session" @click="createWorkout">
+                            <span aria-hidden="true">＋</span> Новая тренировка
                         </button>
                     </div>
 
                     <!-- Календарь -->
-                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/60 dark:border-slate-800/80 shadow-sm transition-all duration-300">
+                    <div class="month-card bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/60 dark:border-slate-800/80 shadow-sm transition-all duration-300">
                         <div class="flex justify-between items-center cursor-pointer group"
                             @click="isCalendarOpen = !isCalendarOpen">
                             <h3 class="font-bold text-lg text-slate-800 dark:text-slate-100 flex items-center gap-3 transition-colors">
@@ -786,14 +836,14 @@
                             </h3>
                             <div class="flex items-center gap-2">
                                 <div v-show="isCalendarOpen" class="flex gap-1" @click.stop>
-                                    <button @click="prevMonth"
+                                    <button aria-label="Предыдущий месяц" @click="prevMonth"
                                         class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M15 19l-7-7 7-7"></path>
                                         </svg>
                                     </button>
-                                    <button @click="nextMonth"
+                                    <button aria-label="Следующий месяц" @click="nextMonth"
                                         class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -801,7 +851,7 @@
                                         </svg>
                                     </button>
                                 </div>
-                                <button class="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                                <button aria-label="Развернуть или свернуть календарь" :aria-expanded="isCalendarOpen" class="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
                                     <svg class="w-5 h-5 transition-transform duration-300"
                                         :class="isCalendarOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor"
                                         viewBox="0 0 24 24">
@@ -820,7 +870,7 @@
 
                             <div class="grid grid-cols-7 gap-1 md:gap-2">
                                 <button v-for="day in calendarDays" :key="day.date" @click="selectDate(day.date)"
-                                    class="relative aspect-square flex flex-col items-center justify-center rounded-xl text-sm font-medium transition-all group"
+                                    class="date-cell relative flex flex-col items-center justify-center rounded-xl text-sm font-medium transition-all group"
                                     :class="[
                                     !day.isCurrentMonth ? 'text-slate-300 dark:text-slate-600' : 'text-slate-700 dark:text-slate-300',
                                     filterDate === day.date ? 'text-white shadow-lg font-bold scale-105 z-10' : 'hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -838,48 +888,38 @@
                         </div>
                     </div>
 
-                    <!-- Пустое состояние -->
-                    <div v-if="sortedWorkouts.length === 0"
-                        class="relative bg-white dark:bg-slate-900 rounded-[32px] p-8 border border-slate-200/60 dark:border-slate-800/80 shadow-sm flex flex-col items-center justify-center text-center min-h-[350px] mb-12">
-                        <!-- Lightning Bolt SVG -->
-                        <div class="mb-6">
-                            <svg class="w-24 h-24 drop-shadow-[0_8px_16px_rgba(251,191,36,0.2)] transform -rotate-12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M13 2L3 14H12V22L22 10H13V2Z" fill="#FBBF24" stroke="#000" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+                    </div>
+                    <section class="history">
+                        <h2>История тренировок</h2>
+                    <!-- Поиск -->
+                    <div class="relative w-full">
+                        <svg class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <input v-model="searchQuery" type="text" placeholder="Поиск тренировок..."
+                            class="w-full pl-12 pr-12 py-3.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all text-base font-semibold" />
+                        <button v-if="searchQuery || filterDate" @click="clearFilters"
+                            class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 transition-colors p-1"
+                            title="Сбросить фильтры">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path>
                             </svg>
-                        </div>
-                        
-                        <h3 class="text-2xl font-black text-slate-900 dark:text-white mb-3">Нет записей</h3>
-                        <p class="text-slate-500 dark:text-slate-400 text-sm max-w-[280px] leading-relaxed mx-auto mb-4">
-                            Самое время начать! Нажмите кнопку выше, чтобы создать первую тренировку.
-                        </p>
+                        </button>
+                    </div>
 
-                        <!-- FAB Button slightly overlapping the card corner -->
-                        <div class="absolute -bottom-8 -right-4 md:-right-8">
-                            <div class="relative flex items-center justify-center">
-                                <!-- Curved Text wrapping the top -->
-                                <svg viewBox="0 0 100 100" class="absolute w-28 h-28 pointer-events-none animate-spin-slow" style="animation-duration: 25s;">
-                                    <path id="curve-empty" d="M 15 50 A 35 35 0 1 1 85 50" fill="transparent" />
-                                    <text class="text-[7.5px] font-black tracking-[0.18em] uppercase fill-purple-600 dark:fill-purple-300">
-                                        <textPath href="#curve-empty" startOffset="50%" text-anchor="middle">
-                                            Новая тренировка
-                                        </textPath>
-                                    </text>
-                                </svg>
-                                <button @click="startWorkoutWithSafety('NEW')"
-                                    class="w-16 h-16 rounded-full bg-gradient-to-br from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-[0_8px_25px_-5px_rgba(124,58,237,0.5)] flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95 z-10 border-4 border-white dark:border-slate-900">
-                                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
-                                    </svg>
-                                </button>
-                            </div>
-                        </div>
+                    <div v-if="sortedWorkouts.length === 0" class="empty-history">
+                        <p v-if="filterDate || searchQuery">Тренировок не найдено</p>
+                        <p v-else>Здесь появятся твои тренировки</p>
+                        <button v-if="filterDate || searchQuery" @click="clearFilters">Сбросить фильтры</button>
                     </div>
 
                     <!-- Список тренировок -->
                     <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8">
                         <transition-group name="list">
                             <div v-for="workout in sortedWorkouts" :key="workout.id"
-                                @click="startWorkoutWithSafety(workout.id)"
+                                tabindex="0" role="button" @keydown.enter.self="openWorkout(workout.id)"
+                                @keydown.space.self.prevent="openWorkout(workout.id)"
+                                @click="openWorkout(workout.id)"
                                 class="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/80 rounded-3xl p-6 cursor-pointer hover:-translate-y-1.5 transition-all duration-300 group hover:shadow-[0_10px_35px_-5px_rgba(0,0,0,0.05)] relative shadow-sm">
                                 <div class="flex justify-between items-start mb-4">
                                     <h3 class="text-xl font-bold text-slate-800 dark:text-slate-100 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
@@ -933,26 +973,7 @@
                         </transition-group>
                     </div>
 
-                    <!-- Floating FAB for New Workout when list is not empty -->
-                    <div v-if="sortedWorkouts.length > 0" class="fixed bottom-28 right-6 z-40">
-                        <div class="relative flex items-center justify-center">
-                            <!-- Curved Text wrapping the top -->
-                            <svg viewBox="0 0 100 100" class="absolute w-28 h-28 pointer-events-none animate-spin-slow" style="animation-duration: 25s;">
-                                <path id="curve-float" d="M 15 50 A 35 35 0 1 1 85 50" fill="transparent" />
-                                <text class="text-[7.5px] font-black tracking-[0.18em] uppercase fill-purple-600 dark:fill-purple-300">
-                                    <textPath href="#curve-float" startOffset="50%" text-anchor="middle">
-                                        Новая тренировка
-                                    </textPath>
-                                </text>
-                            </svg>
-                            <button @click="startWorkoutWithSafety('NEW')"
-                                class="w-16 h-16 rounded-full bg-gradient-to-br from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-[0_8px_25px_-5px_rgba(124,58,237,0.5)] flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95 z-10 border-4 border-white dark:border-slate-900">
-                                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
+                    </section>
                 </div>
 
                 <!-- Экран тренировки: Редактирование -->
@@ -1097,10 +1118,22 @@
                             </h3>
                         </div>
 
-                        <transition-group name="slide-up" tag="div" class="space-y-4">
+                        <button class="library-action" @click="openLibrary">＋ Из каталога армрестлинга</button>
+                        <div v-if="setCount" class="set-progress">
+                            <progress :max="setCount" :value="completedCount"></progress>
+                            <span>Подходы {{ completedCount }} / {{ setCount }}</span>
+                        </div>
+                        <transition-group ref="exercisesContainer" name="slide-up" tag="div" class="space-y-4">
                             <div v-for="(exercise, index) in activeWorkout.exercises" :key="exercise.id"
                                 class="exercise-card glass rounded-2xl p-5 border flex flex-col gap-4 relative overflow-hidden group/ex"
                                 :class="{ 'done': exercise.done, 'border-slate-200 bg-white/40 dark:border-slate-700/50 dark:bg-slate-800/40': !exercise.done }">
+
+                                <!-- Drag handle for reordering exercises -->
+                                <div class="drag-handle absolute left-1 top-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing p-2 text-slate-300 dark:text-slate-600 hover:text-slate-500 dark:hover:text-slate-400 opacity-0 group-hover/ex:opacity-100 transition-opacity z-20 flex items-center justify-center">
+                                    <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9h16.5m-16.5 6.75h16.5" />
+                                    </svg>
+                                </div>
 
                                 <!-- Иконки управления карточкой (удаление и сворачивание) -->
                                 <div
@@ -1151,7 +1184,7 @@
 
                                 <!-- Custom Checkbox -->
                                 <div class="flex justify-between items-start w-full">
-                                    <div class="flex gap-4 items-start flex-grow pr-4">
+                                    <div class="exercise-body flex gap-4 items-start flex-grow pr-4 ml-6">
                                         <div class="flex-shrink-0 pt-1 z-10">
                                             <label
                                                 class="relative flex items-center justify-center cursor-pointer group">
@@ -1169,11 +1202,23 @@
                                         </div>
 
                                         <div class="flex-grow z-10 w-full overflow-hidden">
-                                            <input v-model="exercise.name" type="text"
+                                            <label class="exercise-title">
+                                                <span v-if="exercise.name">{{ exercise.name }}</span>
+                                                <input v-model="exercise.name" type="text"
                                                 :placeholder="'Упражнение ' + (index + 1)" list="exercise-suggestions"
                                                 class="w-full bg-transparent font-bold text-xl mb-2 focus:outline-none focus:ring-0 transition-colors"
                                                 :class="exercise.done ? 'text-white placeholder-blue-200/70' : 'text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500'">
 
+                                            </label>
+                                            <a v-for="video in videosByName.get(exercise.name)" :key="video.url"
+                                                class="workout-video" :href="video.url" :title="video.title" @click.stop
+                                                target="_blank" rel="noopener noreferrer">
+                                                ▶ {{ video.caption || 'YouTube' }} · {{ video.author }} ↗
+                                            </a>
+                                            <details v-if="exercise.plan" class="plan-info">
+                                                <summary>План из Excel</summary>
+                                                {{ exercise.plan }}
+                                            </details>
                                             <!-- Общий объем упражнения и статус сворачивания -->
                                             <p class="text-xs -mt-1 mb-2 transition-colors duration-300 font-medium flex items-center flex-wrap gap-2"
                                                 :class="exercise.done ? 'text-blue-100/70' : 'text-slate-400 dark:text-slate-500'">
@@ -1195,8 +1240,9 @@
 
                                             <!-- Sets block -->
                                             <div v-show="!exercise.collapsed" class="space-y-3 mt-4">
-                                                <!-- Inline Video Instructions -->
-                                                <div class="mb-4 flex flex-col gap-2">
+                                                <a v-if="exercise.plan && /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(exercise.videoUrl)"
+                                                    :href="exercise.videoUrl" target="_blank" rel="noopener noreferrer" class="workout-video">▶ Видео из Excel ↗</a>
+                                                <div v-else-if="!exercise.plan" class="mb-4 flex flex-col gap-2">
                                                     <div class="flex items-center gap-2">
                                                         <svg class="w-4 h-4 text-rose-500 flex-shrink-0"
                                                             fill="currentColor" viewBox="0 0 24 24">
@@ -1246,7 +1292,7 @@
                                                     <div @touchstart="handleTouchStart($event, set.id)"
                                                         @touchmove="handleTouchMove($event, set.id)"
                                                         @touchend="handleTouchEnd($event, set, exercise)"
-                                                        class="flex flex-wrap md:flex-nowrap items-center gap-2 md:gap-3 bg-slate-50/50 dark:bg-slate-800/30 p-2.5 rounded-xl border border-slate-100 dark:border-slate-700/50 transition-all touch-action-pan-y"
+                                                        class="set-entry flex flex-wrap md:flex-nowrap items-center gap-2 md:gap-3 bg-slate-50/50 dark:bg-slate-800/30 p-2.5 rounded-xl border border-slate-100 dark:border-slate-700/50 transition-all touch-action-pan-y"
                                                         :class="{'bg-emerald-50/50 border-emerald-200 dark:bg-emerald-900/20 dark:border-emerald-800': set.done}"
                                                         :style="swipeActiveSetId === set.id ? { transform: 'translateX(' + Math.min(Math.max(swipeDistanceX, -85), 85) + 'px)', transition: 'none' } : { transform: 'translateX(0)', transition: 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)' }">
 
@@ -1256,7 +1302,7 @@
                                                                 sIndex + 1 }}</span>
                                                             <!-- Переключатель режима: динамика/статика -->
                                                             <button
-                                                                @click="set.type = (set.type === 'static' ? 'dynamic' : 'static')"
+                                                                :disabled="holding === set" @click="switchMode(set)"
                                                                 type="button"
                                                                 class="p-1 rounded-md border transition-all duration-200 flex items-center justify-center shadow-sm w-7 h-7"
                                                                 :class="set.type === 'static' ? 
@@ -1283,7 +1329,7 @@
 
                                                         <div class="flex items-center gap-2 flex-grow">
                                                             <div class="relative flex-1 min-w-[80px]">
-                                                                <input v-model="set.weight" type="number"
+                                                                <input v-model="set.weight" type="number" inputmode="decimal" aria-label="Вес"
                                                                     :placeholder="weightUnit"
                                                                     class="w-full min-w-[50px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 text-center transition-all text-slate-800 dark:text-slate-100 shadow-sm"
                                                                     :class="{'opacity-70 bg-transparent border-emerald-200 dark:border-emerald-700/50': set.done}">
@@ -1293,18 +1339,18 @@
                                                                 :class="set.done ? 'text-emerald-600 dark:text-emerald-500' : (exercise.done ? 'text-blue-100' : 'text-slate-400')">×</span>
 
                                                             <div class="relative flex-1 min-w-[80px]">
-                                                                <input v-model="set.reps" type="number"
+                                                                <input v-model="set.reps" type="number" inputmode="numeric" :aria-label="set.type === 'static' ? 'Секунды' : 'Повторения'" :readonly="holding === set"
                                                                     :placeholder="set.type === 'static' ? 'с' : 'р'"
                                                                     class="w-full min-w-[50px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 text-center transition-all text-slate-800 dark:text-slate-100 shadow-sm"
                                                                     :class="{'opacity-70 bg-transparent border-emerald-200 dark:border-emerald-700/50': set.done}">
                                                             </div>
 
                                                             <div class="relative w-[70px]">
-                                                                <select v-model="set.rpe"
+                                                                <select v-model="set.rpe" aria-label="Сложность подхода"
                                                                     class="w-full min-w-[55px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-600 rounded-lg px-1 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 text-center transition-all text-slate-800 dark:text-slate-100 shadow-sm cursor-pointer"
                                                                     :class="{'opacity-70 bg-transparent border-emerald-200 dark:border-emerald-700/50': set.done}">
                                                                     <option value="" class="bg-white dark:bg-slate-800">
-                                                                        -</option>
+                                                                        RPE</option>
                                                                     <option value="10"
                                                                         class="bg-white dark:bg-slate-800">10</option>
                                                                     <option value="9.5"
@@ -1359,6 +1405,29 @@
                                                                 </svg>
                                                             </button>
                                                         </div>
+                                                    </div>
+                                                    <div class="set-tools">
+                                                        <div class="hand-picker" role="group" aria-label="Рука">
+                                                            <button v-for="hand in hands" :key="hand.id"
+                                                                :aria-pressed="(set.hand || '') === hand.id"
+                                                                :disabled="holding === set" @click="set.hand = hand.id">
+                                                                {{ hand.label }}
+                                                            </button>
+                                                        </div>
+                                                        <template v-if="!set.done && !isEditingTemplate">
+                                                            <button v-if="holding === set" class="hold-stop" @click="stopHold">
+                                                                Стоп · {{ elapsed }} с
+                                                            </button>
+                                                            <button v-if="holding === set" @click="cancelHold">Отмена</button>
+                                                            <button v-else :disabled="!!holding" @click="startHold(set)">
+                                                                ▶ Удержание
+                                                            </button>
+                                                            <button v-if="previousSet(exercise, set) && holding !== set"
+                                                                class="repeat-result" @click="reuseSet(exercise, set)">
+                                                                ↺ Повторить · {{ previousSet(exercise, set).label }}
+                                                            </button>
+                                                        </template>
+                                                        <span v-if="set.type === 'static' && holding !== set">Секунды</span>
                                                     </div>
                                                 </div><button @click="addSet(exercise)"
                                                     class="w-full text-sm flex items-center justify-center gap-1 mt-3 py-2 rounded-xl transition-colors font-semibold bg-blue-50/50 dark:bg-blue-900/10 text-blue-500 hover:bg-blue-100 dark:hover:bg-blue-900/20"
@@ -1434,7 +1503,8 @@
 
                     <!-- Табы переключения пола -->
                     <div
-                        class="flex bg-slate-200/50 dark:bg-slate-800/50 rounded-xl p-1 relative w-full max-w-lg mx-auto mb-8 shadow-inner overflow-x-auto">
+                        class="plan-tabs flex bg-slate-200/50 dark:bg-slate-800/50 rounded-xl p-1 relative w-full max-w-lg mx-auto mb-8 shadow-inner overflow-x-auto">
+                        <button class="excel-tab" @click="activeProgramTab = 'excel'" :aria-pressed="activeProgramTab === 'excel'">Excel</button>
                         <button @click="activeProgramTab = 'male'"
                             class="flex-1 min-w-[120px] py-2.5 text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-2"
                             :class="activeProgramTab === 'male' ? 'bg-white dark:bg-slate-700 shadow-sm text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'">
@@ -1452,6 +1522,18 @@
                         </button>
                     </div>
 
+                    <div v-if="activeProgramTab === 'excel'" class="excel-controls">
+                        <select v-model="planGroup" aria-label="Программа">
+                            <option v-for="group in planGroups" :key="group">{{ group }}</option>
+                        </select>
+                        <select v-model="planIndex" aria-label="День и этап">
+                            <option v-for="(plan,i) in groupPlans" :key="plan.id" :value="i">{{ plan.title.slice(planGroup.length + 3) }}</option>
+                        </select>
+
+                        <button :disabled="excelBusy" @click="exportExcel">Экспорт дневника</button>
+                        <button :disabled="excelBusy" @click="$refs.xlsxInput.click()">Импорт XLSX</button>
+                        <input hidden ref="xlsxInput" type="file" accept=".xlsx" @change="importExcel">
+                    </div>
                     <div v-if="activeProgramTab === 'custom'" class="mb-6">
                         <button @click="createCustomProgram"
                             class="w-full py-4 border-2 border-dashed border-slate-300 dark:border-slate-700 font-semibold rounded-2xl transition-all duration-300 flex items-center justify-center gap-2 group hover:bg-slate-50 dark:hover:bg-slate-900/50 text-amber-600 dark:text-amber-500 hover:border-amber-400 dark:hover:border-amber-500/50 shadow-sm hover:shadow-md">
@@ -1464,7 +1546,7 @@
                         </button>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="grid gap-5" :class="activeProgramTab === 'excel' ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'">
                         <transition-group name="slide-up">
                             <div v-for="program in filteredPrograms" :key="program.id"
                                 class="glass rounded-2xl p-6 border flex flex-col h-full border-slate-200 dark:border-slate-700/50 hover:border-purple-300 dark:hover:border-purple-500/40 hover:shadow-[0_10px_30px_-10px_rgba(139,92,246,0.3)] transition-all duration-300 group relative">
@@ -1517,7 +1599,7 @@
                                     </ul>
                                 </div>
 
-                                <button @click="importProgram(program)"
+                                <button @click="showIntro(() => importProgram(program))"
                                     class="w-full py-3 px-4 rounded-xl font-bold text-white shadow-lg transition-all hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2 mt-auto"
                                     :style="'background: linear-gradient(135deg, ' + themeGradient.from + ' 0%, ' + themeGradient.to + ' 100%)'">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1612,7 +1694,7 @@
                                 </svg>
                                 Прогресс в упражнении
                             </h3>
-                            <select v-model="selectedExerciseForChart"
+                            <select aria-label="Упражнение" style="max-width:100%;min-width:0" v-model="selectedExerciseForChart" 
                                 class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm font-medium focus:outline-none focus:ring-2 transition-all"
                                 :style="{ '--tw-ring-color': 'hsla(var(--c-primary), 0.5)' }">
                                 <option value="">Выберите упражнение...</option>
@@ -1622,7 +1704,11 @@
                         </div>
 
                         <div v-if="selectedExerciseForChart" class="h-64 w-full">
-                            <canvas id="exerciseChart"></canvas>
+                            <div style="display:flex;gap:6px;margin-bottom:12px">
+                                <button v-for="(label,id) in {dynamic:'Объём', static:'Удержания',max:'Макс. вес'}" :aria-pressed="exerciseMetric===id" @click="exerciseMetric=id" :style="{background:exerciseMetric===id?'#bef264':'#94a3b822',color:exerciseMetric===id?'#142306':'inherit'}" style="flex:1;padding:10px 0;border-radius:12px;font-size:13px;font-weight:600">{{label}}</button>
+                            </div>
+                            <p v-show="exerciseEmpty" class="text-sm text-center">Нет выполненных подходов с весом для этого режима</p>
+                            <div v-show="!exerciseEmpty" style="height:195px"><canvas id="exerciseChart"></canvas></div>
                         </div>
                         <div v-else
                             class="h-64 flex flex-col items-center justify-center text-slate-400 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
@@ -1752,311 +1838,71 @@
             </transition>
         </div>
 
-        <!-- Умный таймер / секундомер -->
-        <div v-if="currentView === 'workout'" class="z-40">
-            <!-- Свернутый таймер в виде круглой плавающей иконки -->
-            <transition name="fade">
-                <button v-if="isTimerMinimised" @click="isTimerMinimised = false"
-                    class="fixed bottom-6 right-6 z-40 px-3.5 py-3 rounded-full glass shadow-2xl border border-slate-200/80 dark:border-slate-800/80 flex items-center gap-2 hover:scale-105 active:scale-95 transition-all group"
-                    title="Развернуть таймер">
-                    <div class="relative">
-                        <svg class="w-5 h-5 text-slate-700 dark:text-slate-200"
-                            :class="isTimerRunning ? 'animate-spin [animation-duration:8s]' : ''" fill="none"
-                            stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span v-if="isTimerRunning"
-                            class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
-                        <span v-if="isTimerRunning"
-                            class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                    </div>
-                    <span class="text-xs font-mono font-black tabular-nums"
-                        :class="isAerialMode ? (aerialPhase === 'hold' ? 'text-cyan-400' : 'text-fuchsia-400') : 'text-slate-800 dark:text-slate-200'">{{
-                        isAerialMode ? formattedAerialTime : formattedTime }}</span>
+        <aside v-if="currentView === 'workout' && !isEditingTemplate" class="clock-panel" aria-label="Таймер тренировки">
+            <div class="clock-row">
+                <button class="clock-face" @click="isTimerMinimised = !isTimerMinimised"
+                    :aria-expanded="!isTimerMinimised" :disabled="!!holding">
+                    <small>{{ holding ? 'Удержание' : timerLabel }}</small>
+                    <strong>{{ holding ? clockText(elapsed) : isAerialMode ? formattedAerialTime : formattedTime }}</strong>
                 </button>
-            </transition>
-
-            <!-- Развернутый таймер -->
-            <transition name="slide-up">
-                <div v-if="!isTimerMinimised"
-                    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 glass shadow-2xl rounded-2xl px-4 py-3 flex flex-col sm:flex-row items-center gap-3 border border-slate-200/80 dark:border-slate-800/80 max-w-sm sm:max-w-xl w-[calc(100%-2rem)] transition-all">
-                    <!-- Left: Mode and controls -->
-                    <div class="flex items-center gap-3 w-full justify-between sm:w-auto">
-                        <!-- Display formattedTime -->
-                        <div class="flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full"
-                                :class="isAerialMode ? (isAerialRunning ? (aerialPhase === 'hold' ? 'bg-cyan-400 animate-ping' : 'bg-fuchsia-400 animate-ping') : 'bg-slate-400') : (isTimerRunning ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400')"></span>
-                            <div class="text-2xl font-black font-mono tracking-wider tabular-nums min-w-[75px] flex items-center gap-1.5"
-                                :class="isAerialMode ? (aerialPhase === 'hold' ? 'text-cyan-400' : 'text-fuchsia-400') : (timerMode === 'down' ? 'text-amber-500' : 'text-slate-800 dark:text-slate-100')">
-                                <span>{{ isAerialMode ? formattedAerialTime : formattedTime }}</span>
-                                <span v-if="isAerialMode"
-                                    class="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md border"
-                                    :class="aerialPhase === 'hold' ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400' : 'bg-fuchsia-500/10 border-fuchsia-500/30 text-fuchsia-400'">
-                                    {{ aerialPhase === 'hold' ? 'Удержание' : 'Переход' }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Control buttons -->
-                        <div class="flex items-center gap-1.5">
-                            <!-- Play/Pause -->
-                            <button
-                                @click="isAerialMode ? (isAerialRunning ? pauseAerialTimer() : startAerialTimer()) : (isTimerRunning ? pauseTimer() : startTimer())"
-                                class="p-2 rounded-xl text-white transition-all shadow-md hover:scale-105"
-                                :style="'background: linear-gradient(135deg, ' + themeGradient.from + ', ' + themeGradient.to + ')'"
-                                :title="isAerialMode ? (isAerialRunning ? 'Пауза' : 'Старт') : (isTimerRunning ? 'Пауза' : 'Старт')">
-                                <!-- Pause icon -->
-                                <svg v-if="isAerialMode ? isAerialRunning : isTimerRunning" class="w-4 h-4 text-white"
-                                    fill="currentColor" viewBox="0 0 24 24">
-                                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-                                </svg>
-                                <!-- Play icon -->
-                                <svg v-else class="w-4 h-4 fill-current text-white translate-x-[1px]"
-                                    viewBox="0 0 24 24">
-                                    <path d="M8 5v14l11-7z" />
-                                </svg>
-                            </button>
-
-                            <!-- Reset -->
-                            <button @click="isAerialMode ? resetAerialTimer() : resetTimer()"
-                                class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors"
-                                title="Сбросить">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                        d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-                                </svg>
-                            </button>
-
-                            <!-- Свернуть -->
-                            <button @click="isTimerMinimised = true"
-                                class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors"
-                                title="Свернуть в иконку">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12h-15" />
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Divider on desktop -->
-                    <div class="hidden sm:block h-6 w-px bg-slate-200 dark:bg-slate-700"></div>
-
-                    <!-- Right: quick presets or modes -->
-                    <div
-                        class="flex flex-wrap items-center gap-2.5 w-full justify-center sm:justify-start sm:w-auto sm:flex-nowrap">
-                        <!-- Mode Selector (Standard vs Hammock) -->
-                        <div
-                            class="flex bg-slate-100 dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-xl p-0.5 relative shadow-inner">
-                            <button @click="isAerialMode = false; resetTimer();"
-                                class="px-2.5 py-1.5 rounded-lg text-[10px] font-bold transition-all"
-                                :class="!isAerialMode ? 'bg-white dark:bg-slate-700 shadow-sm text-slate-800 dark:text-white' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'">
-                                ⏳ Обычный
-                            </button>
-                            <button @click="isAerialMode = true; resetAerialTimer();"
-                                class="px-2.5 py-1.5 rounded-lg text-[10px] font-bold transition-all"
-                                :class="isAerialMode ? 'bg-cyan-500/20 text-cyan-500 dark:text-cyan-400 border border-cyan-500/20 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'">
-                                🌌 Гамак
-                            </button>
-                        </div>
-
-                        <!-- Presets (Standard Gym Rest vs Antigravity hold/transition intervals) -->
-                        <div class="flex items-center gap-1">
-                            <template v-if="!isAerialMode">
-                                <button @click="setRestTimer(60)"
-                                    class="px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border hover:border-slate-300 dark:hover:border-slate-700 text-[10px] sm:text-[11px] font-bold transition-all text-slate-600 dark:text-slate-300 hover:scale-105"
-                                    :class="timerSeconds === 60 && timerMode === 'down' ? 'border-amber-500 ring-1 ring-amber-500' : 'border-slate-200 dark:border-slate-800'"
-                                    title="Отдых 1:00">
-                                    1:00
-                                </button>
-                                <button @click="setRestTimer(90)"
-                                    class="px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border hover:border-slate-300 dark:hover:border-slate-700 text-[10px] sm:text-[11px] font-bold transition-all text-slate-600 dark:text-slate-300 hover:scale-105"
-                                    :class="timerSeconds === 90 && timerMode === 'down' ? 'border-amber-500 ring-1 ring-amber-500' : 'border-slate-200 dark:border-slate-800'"
-                                    title="Отдых 1:30">
-                                    1:30
-                                </button>
-                                <button @click="setRestTimer(120)"
-                                    class="px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border hover:border-slate-300 dark:hover:border-slate-700 text-[10px] sm:text-[11px] font-bold transition-all text-slate-600 dark:text-slate-300 hover:scale-105"
-                                    :class="timerSeconds === 120 && timerMode === 'down' ? 'border-amber-500 ring-1 ring-amber-500' : 'border-slate-200 dark:border-slate-800'"
-                                    title="Отдых 2:00">
-                                    2:00
-                                </button>
-                            </template>
-                            <template v-else>
-                                <button @click="setAerialPresets(45, 15)"
-                                    class="px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 text-[10px] sm:text-[11px] font-bold transition-all text-cyan-500 dark:text-cyan-400 hover:scale-105"
-                                    :class="aerialHoldSeconds === 45 && aerialTransitionSeconds === 15 ? 'border-cyan-500 ring-1 ring-cyan-500' : ''"
-                                    title="Фиксация 45с / Переход 15с">
-                                    45/15
-                                </button>
-                                <button @click="setAerialPresets(60, 20)"
-                                    class="px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 text-[10px] sm:text-[11px] font-bold transition-all text-cyan-500 dark:text-cyan-400 hover:scale-105"
-                                    :class="aerialHoldSeconds === 60 && aerialTransitionSeconds === 20 ? 'border-cyan-500 ring-1 ring-cyan-500' : ''"
-                                    title="Фиксация 60с / Переход 20с">
-                                    60/20
-                                </button>
-                                <button @click="setAerialPresets(90, 30)"
-                                    class="px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 text-[10px] sm:text-[11px] font-bold transition-all text-cyan-500 dark:text-cyan-400 hover:scale-105"
-                                    :class="aerialHoldSeconds === 90 && aerialTransitionSeconds === 30 ? 'border-cyan-500 ring-1 ring-cyan-500' : ''"
-                                    title="Фиксация 90с / Переход 30с">
-                                    90/30
-                                </button>
-                            </template>
-                        </div>
-                    </div>
+                <template v-if="holding">
+                    <button class="clock-main" @click="stopHold">Стоп</button>
+                    <button @click="cancelHold">Отмена</button>
+                </template>
+                <template v-else>
+                    <button class="clock-main" @click="toggleClock">{{ clockRunning ? 'Пауза' : 'Старт' }}</button>
+                    <button aria-label="Сбросить таймер" @click="isAerialMode ? resetAerialTimer() : resetTimer()">↺</button>
+                    <button :aria-expanded="!isTimerMinimised" aria-label="Настроить таймер"
+                        @click="isTimerMinimised = !isTimerMinimised">{{ isTimerMinimised ? '⌃' : '⌄' }}</button>
+                </template>
+            </div>
+            <progress v-if="!holding && timerMode === 'down' && !isAerialMode" :value="timerSeconds" :max="restTotal"></progress>
+            <div v-if="!isTimerMinimised && !holding" class="clock-options">
+                <div>
+                    <button :aria-pressed="!isAerialMode" @click="isAerialMode = false">Обычный</button>
+                    <button :aria-pressed="isAerialMode" @click="isAerialMode = true">Интервалы</button>
                 </div>
-            </transition>
-        </div>
-
-        <!-- Модальное окно проверки безопасности Антигравити -->
-        <transition name="fade">
-            <div v-if="showSafetyModal"
-                class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-                <div
-                    class="glass max-w-md w-full rounded-3xl p-6 border border-cyan-500/30 shadow-[0_20px_50px_rgba(0,242,254,0.15)] flex flex-col gap-6 text-slate-100 float-aerial">
-                    <div class="flex flex-col items-center text-center gap-2">
-                        <div
-                            class="w-16 h-16 rounded-full bg-gradient-to-tr from-cyan-400 to-purple-600 flex items-center justify-center shadow-[0_0_20px_rgba(0,242,254,0.4)] mb-2">
-                            <!-- Hammock / Wings icon -->
-                            <svg class="w-9 h-9 text-white" fill="none" stroke="currentColor" stroke-width="2"
-                                viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M12 3v18M5 12h14M8.5 7.5L5 12l3.5 4.5M15.5 7.5L19 12l-3.5 4.5" />
-                            </svg>
-                        </div>
-                        <h3 class="text-2xl font-black tracking-tight text-cyan-300">Предполетный Чек-лист</h3>
-                        <p class="text-xs text-slate-400 max-w-xs leading-relaxed">Система «Антигравити» требует
-                            стопроцентной надежности оборудования перед началом гравитационной тренировки.</p>
-                    </div>
-
-                    <div class="space-y-4">
-                        <label v-for="item in safetyChecklist" :key="item.id"
-                            class="flex items-start gap-3.5 bg-slate-900/40 p-4 rounded-2xl border border-slate-800/80 hover:border-cyan-500/40 transition-all duration-300 cursor-pointer group">
-                            <div class="relative flex items-center justify-center cursor-pointer mt-0.5">
-                                <input type="checkbox" v-model="item.checked" class="sr-only peer">
-                                <div
-                                    class="w-6 h-6 rounded-lg border-2 border-slate-600 group-hover:border-cyan-400 peer-checked:border-cyan-400 peer-checked:bg-cyan-500/20 transition-all duration-300 shadow-sm flex items-center justify-center">
-                                    <svg class="w-4 h-4 text-cyan-400 scale-0 peer-checked:scale-100 transition-transform duration-300"
-                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5"
-                                            d="M5 13l4 4L19 7"></path>
-                                    </svg>
-                                </div>
-                            </div>
-                            <span
-                                class="text-sm font-semibold text-slate-300 group-hover:text-slate-100 transition-colors leading-snug">{{
-                                item.label }}</span>
-                        </label>
-                    </div>
-
-                    <div class="flex gap-3">
-                        <button @click="showSafetyModal = false"
-                            class="flex-1 py-3 px-4 rounded-xl border border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500 transition-colors font-bold text-sm">
-                            Отмена
-                        </button>
-                        <button @click="verifySafety" :disabled="!isSafetyUnlocked"
-                            class="flex-[1.5] py-3 px-4 rounded-xl font-bold text-white shadow-lg transition-all flex items-center justify-center gap-2 text-sm"
-                            :class="isSafetyUnlocked ? 'hover:scale-[1.02] active:scale-95 hover:brightness-110 shadow-[0_4px_20px_rgba(0,242,254,0.3)]' : 'opacity-40 cursor-not-allowed'"
-                            :style="{ background: isSafetyUnlocked ? 'linear-gradient(135deg, #00f2fe 0%, #7f00ff 100%)' : '#334155' }">
-                            <span>Начать полет 🚀</span>
-                        </button>
-                    </div>
+                <div v-if="isAerialMode">
+                    <button v-for="hold in [45,60,90]" :key="hold" :aria-pressed="aerialHoldSeconds === hold"
+                        @click="setAerialPresets(hold, hold / 3)">{{ hold }} / {{ hold / 3 }} с</button>
+                </div>
+                <div v-else>
+                    <button v-for="seconds in [60,90,120,180]" :key="seconds"
+                        :aria-pressed="timerMode === 'down' && restTotal === seconds"
+                        @click="setRestTimer(seconds)">{{ clockText(seconds) }}</button>
+                </div>
+                <div v-if="!isAerialMode && timerMode === 'down'">
+                    <button @click="adjustRest(-15)" :disabled="timerSeconds <= 15">−15 с</button>
+                    <button @click="adjustRest(15)">+15 с</button>
                 </div>
             </div>
-        </transition>
+        </aside>
 
-
-
-        <!-- Модальное окно установки PWA / Скачать на телефон -->
-        <transition name="fade">
-            <div v-if="isInstallModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md" @click.self="isInstallModalOpen = false">
-                <div class="glass max-w-md w-full rounded-3xl p-6 border border-slate-200 dark:border-slate-700/50 shadow-2xl relative overflow-hidden transition-all duration-300">
-                    <!-- Заголовок -->
-                    <div class="flex justify-between items-center mb-5 pb-3 border-b border-slate-100 dark:border-slate-800">
-                        <h3 class="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                            <svg class="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-                            Скачать на телефон
-                        </h3>
-                        <button @click="isInstallModalOpen = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
-                        </button>
-                    </div>
-
-                    <div class="space-y-6">
-                        <!-- QR Код (для скачивания с ПК) -->
-                        <div class="flex flex-col sm:flex-row items-center gap-4 bg-slate-50 dark:bg-slate-950/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
-                            <div class="bg-white p-2 rounded-xl border border-slate-200 shadow-sm flex-shrink-0">
-                                <img :src="'https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=' + encodeURIComponent(qrCodeUrl)" alt="QR Code" class="w-[130px] h-[130px]" />
-                            </div>
-                            <div class="text-center sm:text-left space-y-1">
-                                <p class="text-sm font-bold text-slate-800 dark:text-slate-200">Сканируйте камерой</p>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Наведите камеру телефона на QR-код, чтобы открыть приложение на мобильном устройстве и сохранить его.</p>
-                            </div>
-                        </div>
-
-                        <!-- Выбор ОС для инструкций -->
-                        <div class="flex bg-slate-100 dark:bg-slate-950/50 rounded-xl p-1 shadow-inner">
-                            <button @click="activeInstallTab = 'ios'" class="flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5" :class="activeInstallTab === 'ios' ? 'bg-white dark:bg-slate-800 shadow-sm text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'">
-                                <svg class="w-4.5 h-4.5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 4.17c.66-.81 1.11-1.93.99-3.06-1 .04-2.22.67-2.94 1.5-.62.71-1.16 1.85-1.01 2.96 1.12.09 2.27-.58 2.96-1.4z"/></svg>
-                                iOS (iPhone)
-                            </button>
-                            <button @click="activeInstallTab = 'android'" class="flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5" :class="activeInstallTab === 'android' ? 'bg-white dark:bg-slate-800 shadow-sm text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'">
-                                <svg class="w-4.5 h-4.5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.523 15.3l1.816 3.146a.586.586 0 0 1-.215.802.6.6 0 0 1-.808-.214L16.48 15.86H7.52l-1.837 3.176a.598.598 0 0 1-.807.215.586.586 0 0 1-.215-.802L6.478 15.3H5.065a3.076 3.076 0 0 1-3.065-3.065V7.61a3.076 3.076 0 0 1 3.065-3.065h13.87A3.076 3.076 0 0 1 20 7.61v4.624a3.076 3.076 0 0 1-3.065 3.065H17.52zm-12.02-6.52a.855.855 0 1 0 0-1.71.855.855 0 0 0 0 1.71zm13.003 0a.855.855 0 1 0 0-1.71.855.855 0 0 0 0 1.71zM11.395 2.016L10.02 3.6H6.185a.596.596 0 0 1-.418-.175.59.59 0 0 1-.176-.42v-.004c0-.328.267-.596.595-.596h1.272l1.375-1.583a.598.598 0 0 1 .419-.175h4.28c.162 0 .317.065.43.18L15.34 2.42H16.6c.328 0 .595.267.595.595a.59.59 0 0 1-.176.42.596.596 0 0 1-.418.175h-3.835L11.395 2.016z"/></svg>
-                                Android / Chrome
-                            </button>
-                        </div>
-
-                        <!-- Описание шагов для iOS -->
-                        <div v-show="activeInstallTab === 'ios'" class="space-y-4 text-sm font-medium text-slate-600 dark:text-slate-300">
-                            <div class="flex gap-3 items-start">
-                                <span class="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">1</span>
-                                <p>Открыть сайт в штатном браузере <strong class="text-slate-800 dark:text-slate-100">Safari</strong> на iPhone.</p>
-                            </div>
-                            <div class="flex gap-3 items-start">
-                                <span class="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">2</span>
-                                <p class="flex items-center gap-1 flex-wrap">Нажмите на иконку <strong class="text-slate-800 dark:text-slate-100">«Поделиться»</strong>
-                                    <svg class="w-5 h-5 inline text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                                в нижнем меню браузера.</p>
-                            </div>
-                            <div class="flex gap-3 items-start">
-                                <span class="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">3</span>
-                                <p>Прокрутите список меню вниз и выберите <strong class="text-slate-800 dark:text-slate-100">«На экран "Домой"»</strong> (Add to Home Screen).</p>
-                            </div>
-                            <div class="flex gap-3 items-start">
-                                <span class="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">4</span>
-                                <p>Нажмите <strong class="text-slate-800 dark:text-slate-100">«Добавить»</strong> в правом верхнем углу. Иконка появится на рабочем столе телефона!</p>
-                            </div>
-                        </div>
-
-                        <!-- Описание шагов для Android -->
-                        <div v-show="activeInstallTab === 'android'" class="space-y-4 text-sm font-medium text-slate-600 dark:text-slate-300">
-                            <div class="flex gap-3 items-start">
-                                <span class="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">1</span>
-                                <p>Открыть сайт в браузере <strong class="text-slate-800 dark:text-slate-100">Google Chrome</strong> на Android.</p>
-                            </div>
-                            <div class="flex gap-3 items-start">
-                                <span class="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">2</span>
-                                <p>Нажмите на <strong class="text-slate-800 dark:text-slate-100">три точки</strong> в верхнем правом углу экрана.</p>
-                            </div>
-                            <div class="flex gap-3 items-start">
-                                <span class="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">3</span>
-                                <p>Выберите пункт <strong class="text-slate-800 dark:text-slate-100">«Установить приложение»</strong> или <strong class="text-slate-800 dark:text-slate-100">«Добавить на главный экран»</strong>.</p>
-                            </div>
-                            <div class="flex gap-3 items-start">
-                                <span class="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">4</span>
-                                <p>Подтвердите установку. Теперь приложение будет работать в полноэкранном режиме и будет доступно офлайн!</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+        <dialog ref="intro" class="intro" aria-labelledby="intro-title" @cancel.prevent="dismissIntro">
+            <div class="library-line">
+                <small>{{ goal ? 'Перед стартом' : feeling ? 'Вопрос 2 из 2' : 'Вопрос 1 из 2' }}</small>
+                <button aria-label="Закрыть" @click="dismissIntro">×</button>
             </div>
-        </transition>
+            <div aria-live="polite">
+                <h2 id="intro-title" tabindex="-1">{{ goal ? 'Рекомендация' : feeling ? 'Какую тренировку хотите провести?' : 'Как вы себя чувствуете?' }}</h2>
+                <template v-if="!feeling">
+                    <button v-for="item in feelings" :key="item.label" @click="feeling = item">{{ item.label }}</button>
+                </template>
+                <template v-else-if="!goal">
+                    <button @click="goal = 'strength'">Силовую</button>
+                    <button @click="goal = 'endurance'">На выносливость</button>
+                </template>
+                <template v-else>
+                    <p>{{ feeling[goal] }}</p>
+                    <button class="confirm" @click="finishIntro">Начать тренировку</button>
+                </template>
+            </div>
+            <button v-if="feeling" class="back" @click="goal ? goal = '' : feeling = null">← Назад</button>
+        </dialog>
 
         <!-- Тост-уведомление -->
         <transition name="slide-up">
-            <div v-if="toastMessage"
+            <div v-if="toastMessage" role="status"
                 class="fixed bottom-6 left-1/2 -translate-x-1/2 px-6 py-3.5 rounded-full bg-slate-900/90 dark:bg-white/90 text-white dark:text-slate-900 font-bold text-sm shadow-2xl z-50 flex items-center gap-2 border border-white/10 dark:border-slate-200 backdrop-blur-md">
                 <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
@@ -2069,7 +1915,7 @@
         <!-- Bottom Navigation Pill Capsule -->
         <transition name="slide-up">
             <div v-if="currentView !== 'workout'"
-                class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm bg-white/90 dark:bg-slate-950/95 backdrop-blur-xl rounded-full shadow-[0_12px_40px_rgba(0,0,0,0.12)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.5)] border border-slate-200/50 dark:border-slate-800/80 px-4 py-2.5 flex justify-around items-center z-40 transition-all duration-300">
+                class="diary-nav fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm bg-white/90 dark:bg-slate-950/95 backdrop-blur-xl rounded-full shadow-[0_12px_40px_rgba(0,0,0,0.12)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.5)] border border-slate-200/50 dark:border-slate-800/80 px-4 py-2.5 flex justify-around items-center z-40 transition-all duration-300">
                 <!-- Дневник / Home -->
                 <button @click="currentView = 'home'"
                     class="p-2.5 rounded-full transition-all duration-300 flex items-center justify-center relative group"
@@ -2111,7 +1957,7 @@
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
                     </svg>
-                    <span class="absolute -top-10 scale-0 group-hover:scale-100 transition-all duration-200 bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-md tracking-wider shadow-md pointer-events-none">1ПМ Кальк</span>
+                    <span class="absolute -top-10 scale-0 group-hover:scale-100 transition-all duration-200 bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-md tracking-wider shadow-md pointer-events-none">1ПМ</span>
                 </button>
             </div>
         </transition>
@@ -2125,7 +1971,7 @@
             _fallback: {},
             getItem(key) {
                 try {
-                    return localStorage.getItem(key);
+                    return vault.getItem(key);
                 } catch (e) {
                     console.warn('safeStorage: localStorage.getItem failed', e);
                     return this._fallback[key] !== undefined ? this._fallback[key] : null;
@@ -2133,7 +1979,7 @@
             },
             setItem(key, value) {
                 try {
-                    localStorage.setItem(key, value);
+                    vault.setItem(key, value);
                 } catch (e) {
                     console.warn('safeStorage: localStorage.setItem failed', e);
                     this._fallback[key] = String(value);
@@ -2149,7 +1995,7 @@
             }
         };
 
-        createApp({
+        const diaryApp = createApp({
             setup() {
                 const workouts = ref([]);
                 const isDark = ref(document.documentElement.classList.contains('dark'));
@@ -2157,25 +2003,17 @@
 
                 const copiedWorkout = ref(null);
                 const toastMessage = ref('');
+                const exercisesContainer = ref(null);
 
                 // PWA variables
                 const isOffline = ref(!navigator.onLine);
                 const deferredPrompt = ref(null);
                 const updateAvailable = ref(false);
                 let userClickedInstallBeforePrompt = false;
-                const isStandalone = ref(window.matchMedia('(display-mode: standalone)').matches || navigator.standalone);
-                const isInstallModalOpen = ref(false);
-                const activeInstallTab = ref('ios');
-                const qrCodeUrl = computed(() => {
-                    if (window.location.protocol.startsWith('http')) {
-                        return window.location.href;
-                    }
-                    return 'https://gymveo-app.surge.sh';
-                });
 
                 const isThemePanelOpen = ref(false);
                 const colorThemes = [
-                    { id: 'aerial', name: 'Антигравити (Космос)', color: '#00f2fe' },
+                    { id: 'aerial', name: 'Проект Атлант (Космос)', color: '#00f2fe' },
                     { id: 'blue', name: 'Синяя', color: '#3b82f6' },
                     { id: 'pink', name: 'Розовая', color: '#ec4899' },
                     { id: 'emerald', name: 'Изумрудная', color: '#10b981' },
@@ -2187,7 +2025,7 @@
                     { id: 'forest', name: 'Лесная', color: '#15803d' },
                     { id: 'midnight', name: 'Полночь', color: '#1e3a8a' },
                 ];
-                const activeColorTheme = ref(safeStorage.getItem('colorTheme') || 'aerial');
+                const activeColorTheme = ref(safeStorage.getItem('colorTheme') || 'forest');
 
                 // Применяем сохранённую тему при загрузке
                 document.documentElement.setAttribute('data-theme', activeColorTheme.value);
@@ -2249,48 +2087,66 @@
                     }
                 };
 
-                // --- Safety Checklist Modal State ---
-                const showSafetyModal = ref(false);
-                const safetyChecklist = ref([
-                    { id: 'anchor', label: 'Потолочные анкеры и крепления надежны и проверены на нагрузку', checked: false },
-                    { id: 'carabiners', label: 'Муфты всех карабинов закручены и заблокированы', checked: false },
-                    { id: 'fabric', label: 'Полотно гамака целое (без зацепок) и отрегулировано по высоте', checked: false }
-                ]);
-                const isSafetyUnlocked = computed(() => safetyChecklist.value.every(item => item.checked));
-                const safetyTargetWorkoutId = ref(null);
-
-                const startWorkoutWithSafety = (id) => {
-                    // Reset safety checklist checks
-                    safetyChecklist.value.forEach(item => item.checked = false);
-                    safetyTargetWorkoutId.value = id;
-                    showSafetyModal.value = true;
-                };
-
-                const verifySafety = () => {
-                    if (isSafetyUnlocked.value) {
-                        triggerHaptic([100, 50, 100]);
-                        showSafetyModal.value = false;
-                        if (safetyTargetWorkoutId.value) {
-                            if (safetyTargetWorkoutId.value === 'NEW') {
-                                const newWorkout = {
-                                    id: generateId(),
-                                    title: '',
-                                    date: new Date().toISOString().split('T')[0],
-                                    notes: '',
-                                    exercises: []
-                                };
-                                workouts.value.push(newWorkout);
-                                openWorkout(newWorkout.id);
-                            } else {
-                                openWorkout(safetyTargetWorkoutId.value);
-                            }
-                            safetyTargetWorkoutId.value = null;
-                        }
-                    } else {
-                        showToast('Необходимо подтвердить все пункты безопасности перед полетом!');
+                const intro = ref(null);
+                const feeling = ref(null);
+                const goal = ref('');
+                const feelings = [
+                    {
+                        label: 'Отлично',
+                        strength: 'После разминки начните с основного упражнения. Повышайте вес постепенно, пока удаётся сохранять технику.',
+                        endurance: 'Начните в ровном темпе. Оставьте запас сил, чтобы последние подходы выполнить так же уверенно, как первые.'
+                    },
+                    {
+                        label: 'Усталость после тренировки',
+                        strength: 'Попробуйте лёгкий разминочный подход. Если усталость остаётся, снизьте рабочий вес и сократите число подходов.',
+                        endurance: 'Выберите спокойный темп и короткие серии. Дайте себе больше времени на отдых между ними.'
+                    },
+                    {
+                        label: 'Забитые мышцы',
+                        strength: 'Сегодня можно переключиться на другую группу мышц. Для неё начните с лёгкого веса и оцените, насколько комфортно движение.',
+                        endurance: 'Выберите лёгкое движение, которое не нагружает забитые мышцы. Если появляется боль, остановитесь.'
+                    },
+                    {
+                        label: 'Плохое самочувствие',
+                        strength: 'Отложите силовую тренировку. Дайте себе время отдохнуть и вернитесь к нагрузке, когда почувствуете себя лучше.',
+                        endurance: 'Сегодня лучше отдохнуть. Вернитесь к тренировке на выносливость, когда самочувствие улучшится.'
                     }
+                ];
+                const videosByName = new Map(armCatalog.map(item => [
+                    item.name, [item.video, item.extraVideo].filter(Boolean)
+                ]));
+                let pendingStart = null;
+                const showIntro = start => {
+                    pendingStart = start;
+                    intro.value.showModal();
+                    intro.value.querySelector('h2').focus();
                 };
-
+                watch([feeling, goal], () => {
+                    if (intro.value?.open) intro.value.querySelector('h2').focus();
+                }, { flush: 'post' });
+                const dismissIntro = () => {
+                    intro.value.close();
+                    pendingStart = null;
+                    feeling.value = null;
+                    goal.value = '';
+                };
+                const finishIntro = () => {
+                    const start = pendingStart;
+                    dismissIntro();
+                    start?.();
+                };
+                const beginWorkout = names => {
+                    const workout = {
+                        id: generateId(),
+                        title: names.length ? 'Армрестлинг' : '',
+                        sport: names.length ? 'armwrestling' : undefined,
+                        date: new Date().toLocaleDateString('sv-SE'),
+                        notes: '',
+                        exercises: names.map(makeExercise)
+                    };
+                    workouts.value.push(workout);
+                    openWorkout(workout.id);
+                };
                 // --- Gravity Control & Aerial Timer State ---
                 const isAerialMode = ref(safeStorage.getItem('isAerialMode') === 'true');
                 watch(isAerialMode, (val) => safeStorage.setItem('isAerialMode', String(val)));
@@ -2311,23 +2167,20 @@
                 const startAerialTimer = () => {
                     if (isAerialRunning.value) return;
                     isAerialRunning.value = true;
+                    const hold = aerialHoldSeconds.value;
+                    const cycle = hold + aerialTransitionSeconds.value;
+                    const offset = (aerialPhase.value === 'hold' ? hold : cycle) - aerialTimerSeconds.value;
+                    const start = Date.now() - offset * 1000;
                     aerialInterval.value = setInterval(() => {
-                        if (aerialTimerSeconds.value > 0) {
-                            aerialTimerSeconds.value--;
-                        } else {
+                        const position = Math.floor((Date.now() - start) / 1000) % cycle;
+                        const phase = position < hold ? 'hold' : 'transition';
+                        if (phase !== aerialPhase.value) {
                             triggerHaptic([300, 100, 300]);
                             playAlarm();
-                            if (aerialPhase.value === 'hold') {
-                                aerialPhase.value = 'transition';
-                                aerialTimerSeconds.value = aerialTransitionSeconds.value;
-                                showToast('Фиксация окончена! Плавный переход...');
-                            } else {
-                                aerialPhase.value = 'hold';
-                                aerialTimerSeconds.value = aerialHoldSeconds.value;
-                                showToast('Начало фиксации в гамаке!');
-                            }
+                            aerialPhase.value = phase;
                         }
-                    }, 1000);
+                        aerialTimerSeconds.value = (position < hold ? hold : cycle) - position;
+                    }, 150);
                 };
 
                 const pauseAerialTimer = () => {
@@ -2438,7 +2291,7 @@
                                 set.done = true;
                                 checkExerciseStatus(exercise);
                                 triggerHaptic([80]);
-                                isTimerMinimised.value = false;
+                                isTimerMinimised.value = true;
                                 if (isAerialMode.value) {
                                     resetAerialTimer();
                                     startAerialTimer();
@@ -2479,8 +2332,8 @@
                 // --- ЛОГИКА МАРШРУТИЗАЦИИ (HTML5 HISTORY API ROUTER) ---
                 // Функция сопоставления текущего URL-пути с состоянием Vue-приложения
                 const syncRouteToView = () => {
-                    const path = window.location.pathname;
-                    const params = new URLSearchParams(window.location.search);
+                    const path = location.hash.slice(1).split('?')[0] || window.location.pathname;
+                    const params = new URLSearchParams(location.hash.split('?')[1] || location.search);
                     
                     if (path.startsWith('/programs')) {
                         currentView.value = 'programs';
@@ -2526,12 +2379,32 @@
                 const isTimerRunning = ref(false);
                 const timerMode = ref('up'); // 'up' or 'down'
                 const timerInterval = ref(null);
-                const isTimerMinimised = ref(false);
+                const isTimerMinimised = ref(true);
 
-                const formattedTime = computed(() => {
-                    const mins = Math.floor(timerSeconds.value / 60);
-                    const secs = timerSeconds.value % 60;
-                    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                const clockText = seconds => [Math.floor(seconds / 60), seconds % 60]
+                    .map(value => String(value).padStart(2, '0')).join(':');
+                const formattedTime = computed(() => clockText(timerSeconds.value));
+                const restTotal = ref(90);
+                const clockRunning = computed(() => isAerialMode.value ? isAerialRunning.value : isTimerRunning.value);
+                const timerLabel = computed(() => {
+                    if (isAerialMode.value) return aerialPhase.value === 'hold' ? 'Фиксация' : 'Переход';
+                    if (timerMode.value === 'up') return 'Секундомер';
+                    return timerSeconds.value ? 'Отдых' : 'Готово';
+                });
+                const toggleClock = () => {
+                    if (isAerialMode.value) return isAerialRunning.value ? pauseAerialTimer() : startAerialTimer();
+                    if (isTimerRunning.value) return pauseTimer();
+                    if (timerMode.value === 'down' && !timerSeconds.value) return setRestTimer(restTotal.value);
+                    startTimer();
+                };
+                watch(isAerialMode, () => {
+                    pauseTimer();
+                    pauseAerialTimer();
+                });
+                watch(activeWorkoutId, () => {
+                    resetTimer();
+                    resetAerialTimer();
+                    isTimerMinimised.value = true;
                 });
 
                 const playAlarm = () => {
@@ -2562,34 +2435,44 @@
                     }
                 };
 
+                let clockAnchor = 0;
+                let pausedMillis = 0;
+                const syncTimer = () => {
+                    const down = timerMode.value === 'down';
+                    const delta = Date.now() - clockAnchor;
+                    pausedMillis = Math.max(0, down ? -delta : delta);
+                    timerSeconds.value = down ? Math.ceil(pausedMillis / 1000) : Math.floor(pausedMillis / 1000);
+                    if (down && !pausedMillis) {
+                        clearInterval(timerInterval.value);
+                        isTimerRunning.value = false;
+                        playAlarm();
+                        triggerHaptic([200, 80, 200]);
+                        showToast('Отдых завершён');
+                    }
+                };
                 const startTimer = () => {
                     if (isTimerRunning.value) return;
+                    clockAnchor = Date.now() + (timerMode.value === 'down' ? pausedMillis : -pausedMillis);
                     isTimerRunning.value = true;
-                    timerInterval.value = setInterval(() => {
-                        if (timerMode.value === 'up') {
-                            timerSeconds.value++;
-                        } else {
-                            if (timerSeconds.value > 0) {
-                                timerSeconds.value--;
-                            } else {
-                                pauseTimer();
-                                playAlarm();
-                                showToast('Время отдыха вышло!');
-                            }
-                        }
-                    }, 1000);
+                    timerInterval.value = setInterval(syncTimer, 150);
                 };
-
                 const pauseTimer = () => {
-                    if (timerInterval.value) {
-                        clearInterval(timerInterval.value);
-                        timerInterval.value = null;
-                    }
+                    if (isTimerRunning.value) syncTimer();
+                    clearInterval(timerInterval.value);
                     isTimerRunning.value = false;
+                };
+                const adjustRest = change => {
+                    const resume = isTimerRunning.value;
+                    pauseTimer();
+                    pausedMillis = Math.max(1000, pausedMillis + change * 1000);
+                    timerSeconds.value = Math.ceil(pausedMillis / 1000);
+                    restTotal.value = Math.max(restTotal.value, timerSeconds.value);
+                    if (resume) startTimer();
                 };
 
                 const resetTimer = () => {
                     pauseTimer();
+                    pausedMillis = 0;
                     timerSeconds.value = 0;
                     timerMode.value = 'up';
                 };
@@ -2597,16 +2480,23 @@
                 const setRestTimer = (seconds) => {
                     pauseTimer();
                     timerMode.value = 'down';
+                    restTotal.value = seconds;
+                    pausedMillis = seconds * 1000;
                     timerSeconds.value = seconds;
                     startTimer();
                 };
 
                 const toggleSetDone = (set, exercise) => {
+                    if (holding.value === set) {
+                        stopHold();
+                        if (holding.value) return;
+                    }
                     set.done = !set.done;
                     checkExerciseStatus(exercise);
-                    if (set.done) {
-                        isTimerMinimised.value = false; // Автоматически разворачиваем при старте отдыха
-                        setRestTimer(90);
+                    if (set.done && !isEditingTemplate.value) {
+                        isTimerMinimised.value = true;
+                        if (isAerialMode.value) startAerialTimer();
+                        else setRestTimer(90);
                     }
                 };
 
@@ -2690,8 +2580,54 @@
                     }
                 ];
 
-                const activeProgramTab = ref('male');
+                const activeProgramTab = ref('excel');
+                const excelBusy = ref(false);
+                const planGroup = ref(kidynPlans[0].group);
+                const planIndex = ref(0);
+                const importedPlans = computed(() => customPrograms.value.filter(p => p.group && p.difficulty === 'Excel'));
+                const excelPlans = computed(() => kidynPlans.concat(importedPlans.value));
+                const planGroups = computed(() => [...new Set(excelPlans.value.map(p => p.group))]);
+                const groupPlans = computed(() => excelPlans.value.filter(p => p.group === planGroup.value));
+                watch(planGroup, () => { planIndex.value = 0; });
+                const exportExcel = async () => {
+                    excelBusy.value = true;
+                    try {
+                        await diaryExcel.download(workouts.value, weightUnit.value);
+                    } catch (error) {
+                        showToast('Ошибка экспорта Excel');
+                    } finally {
+                        excelBusy.value = false;
+                    }
+                };
+                const importExcel = async event => {
+                    const file = event.target.files[0];
+                    if (!file || excelBusy.value) return;
+                    event.target.value = '';
+                    excelBusy.value = true;
+                    try {
+                        const {plans, records} = await diaryExcel.read(file, weightUnit.value, generateId);
+                        const target = plans ? customPrograms : workouts;
+                        const ids = new Set(target.value.map(item => item.id));
+                        const fresh = (plans || records).filter(item => !ids.has(item.id) &&
+                            !(plans && kidynPlans.some(plan => JSON.stringify(plan.exercises) === JSON.stringify(item.exercises))));
+                        if (!fresh.length) return showToast('Новых записей нет');
+                        const combined = target.value.concat(fresh);
+                        if (plans) {
+                            await vault.setItem('workout_diary_custom_programs', JSON.stringify(combined));
+                            planGroup.value = fresh[0].group;
+                        } else {
+                            await vault.setItem('workout_diary_data', JSON.stringify({workouts:combined, stickers:stickers.value}));
+                        }
+                        target.value = combined;
+                        showToast((plans ? 'Добавлено шаблонов: ' : 'Добавлено тренировок: ') + fresh.length);
+                    } catch (error) {
+                        showToast('Ошибка импорта. ' + error.message.slice(0,90));
+                    } finally {
+                        excelBusy.value = false;
+                    }
+                };
                 const filteredPrograms = computed(() => {
+                    if (activeProgramTab.value === 'excel') return groupPlans.value.slice(planIndex.value, planIndex.value + 1);
                     if (activeProgramTab.value === 'custom') return customPrograms.value;
                     return programsDB.filter(p => p.gender === activeProgramTab.value);
                 });
@@ -2733,7 +2669,8 @@
                             collapsed: false,
                             sets: (e.sets || []).map(s => ({
                                 id: Math.random().toString(36).substr(2, 9),
-                                weight: s.weight || '',
+                                hand: s.hand || '',
+                                weight: s.weight ?? '',
                                 reps: s.reps || '',
                                 type: s.type || 'dynamic',
                                 rpe: s.rpe || '',
@@ -2746,21 +2683,24 @@
                 };
 
                 const importProgram = (program) => {
-                    const newDate = filterDate.value || new Date().toISOString().split('T')[0];
+                    const newDate = filterDate.value || new Date().toLocaleDateString('sv-SE');
                     const newWorkout = {
                         id: Math.random().toString(36).substr(2, 9),
                         title: program.title,
                         date: newDate,
-                        notes: program.notes || program.description || '',
+                        notes: program.notes || (program.difficulty === 'Excel' ? '' : program.description || ''),
                         exercises: program.exercises.map(e => ({
                             id: Math.random().toString(36).substr(2, 9),
                             name: e.name,
+                            plan: e.plan || '',
+                            videoUrl: e.videoUrl || '',
                             details: '',
                             done: false,
                             collapsed: false,
                             sets: e.sets.map(s => ({
                                 id: Math.random().toString(36).substr(2, 9),
-                                weight: s.weight || '',
+                                hand: s.hand || '',
+                                weight: s.weight ?? '',
                                 reps: s.reps || '',
                                 type: s.type || 'dynamic',
                                 rpe: '',
@@ -2775,6 +2715,7 @@
 
                 const searchQuery = ref('');
                 const filterDate = ref('');
+                const exerciseMetric = ref('dynamic'), exerciseEmpty = ref(false);
                 const selectedExerciseForChart = ref('');
                 const volumeChartType = ref('dynamic');
 
@@ -2794,9 +2735,36 @@
 
                 const handleInstallClick = async () => {
                     if (deferredPrompt.value) {
-                        await installPWA();
+                        deferredPrompt.value.prompt();
+                        const { outcome } = await deferredPrompt.value.userChoice;
+                        if (outcome === 'accepted') {
+                            deferredPrompt.value = null;
+                            showToast('Приложение установлено!');
+                        }
                     } else {
-                        isInstallModalOpen.value = true;
+                        if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+                            showToast('Приложение уже установлено! 🎉');
+                        } else {
+                            const ua = navigator.userAgent.toLowerCase();
+                            const isInApp = /telegram|vkshare|fb_iab|instagram|messenger|line|whatsapp/i.test(ua) || (navigator.standalone === false && !/chrome|safari|firefox|opera|edge/i.test(ua));
+                            const isIos = /iphone|ipad|ipod/.test(ua);
+                            const isAndroid = /android/.test(ua);
+                            const isSafari = /safari/.test(ua) && !/chrome|crios|android/.test(ua);
+
+                            if (isInApp) {
+                                showToast('Вы в мини-браузере. Нажмите 3 точки вверху ➔ «Открыть в...» ➔ выберите Chrome! 📲');
+                            } else if (isIos || isSafari) {
+                                showToast('Нажмите кнопку «Поделиться» (в меню Safari) ➔ «На экран "Домой"» 📲');
+                            } else if (isAndroid) {
+                                showToast('Нажмите 3 точки в верхнем углу Chrome ➔ «Установить» 📲');
+                            } else {
+                                if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                                    showToast('Браузер блокирует установку PWA по протоколу HTTP без HTTPS 🔒');
+                                } else {
+                                    showToast('Нажмите на значок установки в адресной строке браузера сверху справа 💻');
+                                }
+                            }
+                        }
                     }
                 };
 
@@ -2812,7 +2780,7 @@
                         view: currentView.value,
                         id: activeWorkoutId.value,
                         isTemplate: isEditingTemplate.value
-                    }, '', window.location.pathname);
+                    }, '', location.href);
 
                     // Слушаем события переходов "Назад/Вперед" в браузере
                     window.addEventListener('popstate', (event) => {
@@ -2845,7 +2813,7 @@
                     });
 
                     if ('serviceWorker' in navigator) {
-                        navigator.serviceWorker.register('./sw.js').then(reg => {
+                        navigator.serviceWorker.register('./service-worker.js').then(reg => {
                             reg.addEventListener('updatefound', () => {
                                 const newWorker = reg.installing;
                                 newWorker.addEventListener('statechange', () => {
@@ -2911,6 +2879,14 @@
                 watch(customPrograms, () => {
                     safeStorage.setItem('workout_diary_custom_programs', JSON.stringify(customPrograms.value));
                 }, { deep: true });
+
+                watch(currentView, (newView) => {
+                    if (newView === 'workout') {
+                        nextTick(() => {
+                            initDragAndDrop();
+                        });
+                    }
+                }, { immediate: true });
 
                 const toggleTheme = () => {
                     isDark.value = !isDark.value;
@@ -3018,7 +2994,7 @@
                     if (filterDate.value) {
                         filtered = filtered.filter(w => w.date === filterDate.value);
                     }
-                    return filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+                    return [...filtered].sort((a, b) => new Date(b.date) - new Date(a.date));
                 });
 
                 const activeWorkout = computed(() => {
@@ -3047,7 +3023,7 @@
                     if (newId) {
                         nextTick(() => {
                             if (editorRef.value && activeWorkout.value) {
-                                editorRef.value.innerHTML = activeWorkout.value.notes || '';
+                                editorRef.value.innerHTML = DOMPurify.sanitize(activeWorkout.value.notes || '',{ALLOWED_TAGS:['b','i','p','strong','br','div','img','u','em','span'],ALLOWED_ATTR:['src','alt']});
                             }
                         });
                     }
@@ -3080,12 +3056,12 @@
                         }
                     }
                     
-                    if (window.location.pathname !== path) {
+                    if (location.hash !== '#' + path) {
                         window.history.pushState({
                             view: currentView.value,
                             id: activeWorkoutId.value,
                             isTemplate: isEditingTemplate.value
-                        }, '', path);
+                        }, '', '#' + path);
                     }
                 });
 
@@ -3095,7 +3071,7 @@
                     }
                 });
 
-                watch(selectedExerciseForChart, (newEx) => {
+                watch([selectedExerciseForChart, exerciseMetric, weightUnit], ([newEx]) => {
                     if (newEx && currentView.value === 'stats') {
                         nextTick(() => initExerciseChart());
                     }
@@ -3213,46 +3189,43 @@
                     if (exerciseChart) exerciseChart.destroy();
 
                     const exName = selectedExerciseForChart.value;
-                    const style = getComputedStyle(document.documentElement);
-                    const barColor = style.getPropertyValue('--c-chart-bar').trim();
+                    const metric = exerciseMetric.value;
+                    const unit = weightUnit.value + (metric==='max'?'':metric==='static'?' × с':' × повт.');
                     const history = [];
-
-                    [...workouts.value]
-                        .sort((a, b) => new Date(a.date) - new Date(b.date))
-                        .forEach(w => {
-                            const exercise = w.exercises.find(e => e.name === exName);
-                            if (exercise && exercise.sets) {
-                                let maxWeight = 0;
-                                exercise.sets.forEach(s => {
-                                    if (s.done) {
-                                        const wVal = parseFloat(s.weight) || 0;
-                                        if (wVal > maxWeight) maxWeight = wVal;
-                                    }
-                                });
-                                if (maxWeight > 0) {
-                                    history.push({ date: formatDate(w.date), weight: maxWeight });
-                                }
+                    for (const workout of [...workouts.value].sort((a, b) => a.date.localeCompare(b.date))) {
+                        const maxByHand = new Map();
+                        for (const exercise of workout.exercises || []) {
+                            if (exercise.name !== exName) continue;
+                            for (const set of exercise.sets || []) {
+                                if (!set.done || !(Number(set.weight) > 0)) continue;
+                                const hand = set.hand || '';
+                                const previous = maxByHand.get(hand) || 0;
+                                if(metric==='max') maxByHand.set(hand, Math.max(previous, Number(set.weight)));
+                                else if((metric==='static')===(set.type==='static') && Number(set.reps)>0)
+                                    maxByHand.set(hand, previous + Number(set.weight)*Number(set.reps));
                             }
-                        });
-
+                        }
+                        if (maxByHand.size) history.push({ date: formatDate(workout.date), maxByHand });
+                    }
+                    exerciseEmpty.value = !history.length;
+                    if(!history.length)return;
+                    const datasets = hands.filter(hand => history.some(row => row.maxByHand.has(hand.id)))
+                        .map(hand => ({
+                            label: hand.label + ' · ' + unit,
+                            data: history.map(row => row.maxByHand.get(hand.id) ?? null),
+                            backgroundColor: hand.color,
+                            borderRadius: 6,
+                            maxBarThickness: 24
+                        }));
                     exerciseChart = new Chart(ctx, {
                         type: 'bar',
-                        data: {
-                            labels: history.map(h => h.date),
-                            datasets: [{
-                                label: `Макс. вес (${weightUnit.value})`,
-                                data: history.map(h => h.weight),
-                                backgroundColor: barColor,
-                                borderRadius: 8,
-                                barThickness: 20
-                            }]
-                        },
+                        data: { labels: history.map(row => row.date), datasets },
                         options: {
                             responsive: true,
                             maintainAspectRatio: false,
-                            plugins: { legend: { display: false } },
+                            plugins: { legend: { display: true } },
                             scales: {
-                                y: { beginAtZero: false, grid: { color: isDark.value ? '#1e293b' : '#f1f5f9' } },
+                                y: { beginAtZero: true, grid: { color: isDark.value ? '#1e293b' : '#f1f5f9' } },
                                 x: { grid: { display: false } }
                             }
                         }
@@ -3267,7 +3240,7 @@
                 };
 
                 const createWorkout = () => {
-                    startWorkoutWithSafety('NEW');
+                    showIntro(() => beginWorkout([]));
                 };
 
                 const openWorkout = (id) => {
@@ -3302,20 +3275,145 @@
                     }
                 };
 
+                const library = ref(null);
+                const libraryList = ref(null);
+                const query = ref('');
+                const group = ref('');
+                const channel = ref('');
+                const selection = ref([]);
+                const groups = [...new Set(armCatalog.map(item => item.group))];
+                const normalize = text => text.toLowerCase().replaceAll('ё', 'е');
+                const results = computed(() => {
+                    const words = normalize(query.value.trim()).split(/\s+/);
+                    return armCatalog.filter(item => {
+                        if (group.value && item.group !== group.value) return false;
+                        if (channel.value && !item.channels.includes(channel.value)) return false;
+                        const text = normalize(Object.values(item).join(' '));
+                        return words.every(word => text.includes(word));
+                    });
+                });
+                watch(results, () => { libraryList.value.scrollTop = 0; });
+                const resetFilters = () => {
+                    query.value = group.value = channel.value = '';
+                };
+                const openLibrary = () => {
+                    resetFilters();
+                    selection.value = [];
+                    libraryList.value.scrollTop = 0;
+                    library.value.showModal();
+                };
+                const makeExercise = name => ({
+                    id: generateId(), name, details: '', done: false, collapsed: false,
+                    sets: [{
+                        id: generateId(), weight: '', reps: '', rpe: '', done: false,
+                        type: name.startsWith('Удержание') ? 'static' : 'dynamic'
+                    }]
+                });
                 const addExercise = () => {
-                    if (activeWorkout.value) {
-                        activeWorkout.value.exercises.push({
-                            id: generateId(),
-                            name: '',
-                            details: '',
-                            done: false,
-                            collapsed: false,
-                            sets: [
-                                { id: generateId(), weight: '', reps: '', type: 'dynamic', rpe: '', done: false }
-                            ]
-                        });
+                    activeWorkout.value?.exercises.push(makeExercise(''));
+                };
+                const applySelection = () => {
+                    if (!selection.value.length) return;
+                    library.value.close();
+                    if (currentView.value === 'home') {
+                        showIntro(() => beginWorkout(selection.value));
+                    } else {
+                        activeWorkout.value.exercises.push(...selection.value.map(makeExercise));
+                        showToast('Добавлено упражнений: ' + selection.value.length);
                     }
                 };
+                const allSets = computed(() => activeWorkout.value?.exercises.flatMap(ex => ex.sets || []) || []);
+                const setCount = computed(() => allSets.value.length);
+                const completedCount = computed(() => allSets.value.filter(set => set.done).length);
+
+                const hands = [
+                    { id: '', label: 'Общий', color: '#94a3b8' },
+                    { id: 'left', label: 'Левая', color: '#38bdf8' },
+                    { id: 'right', label: 'Правая', color: '#84cc16' }
+                ];
+                const resultKey = (exercise, set) => JSON.stringify([
+                    exercise.name.trim().toLowerCase(), set.hand || '', set.type || 'dynamic'
+                ]);
+                const previousResults = computed(() => {
+                    const history = new Map();
+                    const current = activeWorkout.value;
+                    if (!current || isEditingTemplate.value) return history;
+                    let reachedCurrent = false;
+                    for (const workout of workouts.value) {
+                        if (workout.id === current.id) {
+                            reachedCurrent = true;
+                            continue;
+                        }
+                        if (workout.date > current.date || (reachedCurrent && workout.date === current.date)) continue;
+                        for (const exercise of workout.exercises || []) {
+                            if (!exercise.name?.trim()) continue;
+                            for (const set of exercise.sets || []) {
+                                if (!set.done || !(Number(set.reps) > 0)) continue;
+                                const key = resultKey(exercise, set);
+                                if (history.get(key)?.date > workout.date) continue;
+                                const weight = set.weight ?? '';
+                                const load = weight === '' ? '' : weight + ' ' + weightUnit.value + ' × ';
+                                const unit = set.type === 'static' ? ' с' : ' повт.';
+                                history.set(key, {
+                                    date: workout.date, weight, reps: set.reps,
+                                    label: load + set.reps + unit
+                                });
+                            }
+                        }
+                    }
+                    return history;
+                });
+                const previousSet = (exercise, set) => exercise.name &&
+                    previousResults.value.get(resultKey(exercise, set));
+                const reuseSet = (exercise, set) => {
+                    const result = previousSet(exercise, set);
+                    if (!result) return;
+                    set.weight = result.weight;
+                    set.reps = result.reps;
+                    showToast('Подставлен результат за ' + formatDate(result.date));
+                };
+
+                const holding = ref(null);
+                const elapsed = ref(0);
+                let startedAt = 0;
+                let holdInterval;
+                const holdSeconds = () => Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+                const cancelHold = () => {
+                    clearInterval(holdInterval);
+                    holding.value = null;
+                    elapsed.value = 0;
+                };
+                const startHold = set => {
+                    if (holding.value || set.done) return;
+                    pauseTimer();
+                    pauseAerialTimer();
+                    holding.value = set;
+                    startedAt = Date.now();
+                    holdInterval = setInterval(() => { elapsed.value = holdSeconds(); }, 200);
+                };
+                const stopHold = () => {
+                    const set = holding.value;
+                    if (!set) return;
+                    const seconds = holdSeconds();
+                    if (!seconds) return showToast('Прошло меньше секунды');
+                    if (set.type !== 'static') switchMode(set);
+                    set.reps = seconds;
+                    cancelHold();
+                    showToast('Удержание записано · ' + seconds + ' с');
+                };
+                const alternateValues = new WeakMap();
+                const switchMode = set => {
+                    const previous = alternateValues.get(set) ?? '';
+                    alternateValues.set(set, set.reps);
+                    set.type = set.type === 'static' ? 'dynamic' : 'static';
+                    set.reps = previous;
+                };
+                watch(() => {
+                    const set = holding.value;
+                    return set && (currentView.value !== 'workout' || set.done || !allSets.value.includes(set));
+                }, invalid => {
+                    if (invalid) cancelHold();
+                });
 
                 const addSet = (exercise) => {
                     if (!exercise.sets) exercise.sets = [];
@@ -3325,6 +3423,7 @@
                         const lastSet = exercise.sets[exercise.sets.length - 1];
                         newSet = {
                             id: generateId(),
+                            hand: lastSet.hand || '',
                             weight: lastSet.weight,
                             reps: lastSet.reps,
                             type: lastSet.type || 'dynamic',
@@ -3381,6 +3480,27 @@
                     exercises.splice(targetIndex, 0, moved);
 
                     activeWorkout.value.exercises = exercises;
+                };
+
+                const initDragAndDrop = () => {
+                    if (!exercisesContainer.value || !window.Sortable) return;
+                    new Sortable(exercisesContainer.value.$el || exercisesContainer.value, {
+                        handle: '.drag-handle',
+                        animation: 250,
+                        ghostClass: 'opacity-40',
+                        dragClass: 'shadow-2xl',
+                        forceFallback: true,
+                        fallbackTolerance: 3,
+                        onEnd(evt) {
+                            const { oldIndex, newIndex } = evt;
+                            if (oldIndex === newIndex) return;
+                            const exercises = [...activeWorkout.value.exercises];
+                            const [moved] = exercises.splice(oldIndex, 1);
+                            exercises.splice(newIndex, 0, moved);
+                            activeWorkout.value.exercises = exercises;
+                            nextTick();
+                        }
+                    });
                 };
 
                 const showToast = (msg) => {
@@ -3534,6 +3654,7 @@
 
                 // Вставка стикера в contenteditable div
                 const insertSticker = (stickerSrc) => {
+                    if(!/^data:image\/[a-z]+;base64,[a-z0-9+/=]+$/i.test(stickerSrc)) return;
                     if (!editorRef.value) return;
                     editorRef.value.focus();
 
@@ -3579,6 +3700,7 @@
                         if (isThemePanelOpen.value && !e.target.closest('.relative')) {
                             isThemePanelOpen.value = false;
                         }
+
                     });
                 });
 
@@ -3632,37 +3754,43 @@
                 return {
                     workouts, stickers, currentView, activeWorkout, sortedWorkouts, uniqueExerciseNames,
                     createWorkout, openWorkout, closeWorkout, deleteWorkout,
+                    library, libraryList, query, group, channel, selection, groups, results, armCatalog,
+                    resetFilters, openLibrary, applySelection, setCount, completedCount,
+                    hands, previousSet, reuseSet, holding, elapsed, startHold, stopHold, cancelHold, switchMode,
                     addExercise, removeExercise, moveExercise, addSet, removeSet, toggleAllSets, checkExerciseStatus,
                     handleFileUpload, insertSticker,
                     editorRef, isStickerPanelOpen, updateNotes, formatDate,
                     isDark, toggleTheme, weightUnit, toggleWeightUnit, searchQuery, filterDate, clearFilters,
                     calendarDays, currentMonthName, nextMonth, prevMonth, selectDate, isCalendarOpen,
-                    totalSetsCount, totalDynamicVolume, totalStaticVolume, volumeChartType, selectedExerciseForChart,
+                    totalSetsCount, totalDynamicVolume, totalStaticVolume, volumeChartType, selectedExerciseForChart, exerciseMetric, exerciseEmpty, vault,
                     colorThemes, activeColorTheme, setColorTheme, isThemePanelOpen, themeGradient,
                     backgroundPresets, activeBg, backgroundStyle,
                     calcMode, calcWeight, calcReps, calc1RM, calcTargetWeight, calcResult,
                     getExerciseVolume,
                     copiedWorkout, toastMessage, copyWorkout, pasteWorkout, showToast, exportData, importData,
+                    planGroup, planGroups, planIndex, groupPlans, exportExcel, importExcel, excelBusy,
                     activeProgramTab, filteredPrograms, importProgram,
                     isEditingTemplate, createCustomProgram, editCustomProgram, saveAsTemplate,
 
                     isOffline, deferredPrompt, updateAvailable, installPWA, refreshApp, handleInstallClick,
-                    isStandalone, isInstallModalOpen, activeInstallTab, qrCodeUrl,
+                    exercisesContainer,
 
                     // Smart Timer Exports
+                    clockText, clockRunning, timerLabel, restTotal, toggleClock, adjustRest,
                     timerSeconds, isTimerRunning, timerMode, timerInterval, formattedTime,
                     startTimer, pauseTimer, resetTimer, setRestTimer, toggleSetDone, isTimerMinimised,
 
                     // Antigravity & Zero-g Extensions
                     triggerHaptic,
-                    showSafetyModal, safetyChecklist, isSafetyUnlocked, startWorkoutWithSafety, verifySafety,
+                    videosByName,
+                    intro, feeling, feelings, goal, showIntro, dismissIntro, finishIntro,
                     isAerialMode, aerialHoldSeconds, aerialTransitionSeconds, aerialPhase, aerialTimerSeconds,
                     isAerialRunning, formattedAerialTime, startAerialTimer, pauseAerialTimer, resetAerialTimer, setAerialPresets,
                     getRpeDescription, getRpeColorClass, getEmbedUrl,
                     touchStartX, swipeActiveSetId, swipeDistanceX, handleTouchStart, handleTouchMove, handleTouchEnd
                 };
             }
-        }).mount('#app');
+        }); vault.boot(()=>diaryApp.mount('#app'));
     </script>
 </body>
 

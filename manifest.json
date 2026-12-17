@@ -1,15 +1,12 @@
 {
   "name": "Проект Атлант Дневник Тренировок",
   "short_name": "Проект Атлант PRO",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "theme_color": "#00f2fe",
   "background_color": "#060814",
   "description": "Специализированный мобильный дневник тренировок по системе Проект Атлант и АэроЙоге",
-  "categories": [
-    "health",
-    "fitness"
-  ],
+  "categories": ["health", "fitness"],
   "icons": [
     {
       "src": "icon-72x72.png",
