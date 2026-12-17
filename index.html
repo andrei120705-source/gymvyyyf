@@ -619,7 +619,7 @@
             <section>
                 <div class="library-head">
                     <div class="library-line">
-                        <h2 id="library-title">Армрестлинг</h2>
+                        <h2 id="library-title">Каталог упражнений</h2>
                         <button aria-label="Закрыть каталог" @click="library.close()">×</button>
                     </div>
                     <input type="search" v-model="query" autofocus aria-label="Поиск упражнений"
@@ -630,9 +630,8 @@
                             <option v-for="item in groups" :key="item">{{ item }}</option>
                         </select>
                         <select v-model="channel" aria-label="Канал">
-                            <option value="">Оба канала</option>
-                            <option>@LaDenny2000</option>
-                            <option>@XandrWolf</option>
+                            <option value="">Все каналы</option>
+                            <option v-for="name in catalogChannels" :key="name">{{name}}</option>
                         </select>
                     </div>
                 </div>
@@ -800,8 +799,8 @@
                     <div class="training-actions">
                         <button class="library-hero" @click="openLibrary">
                             <span>
-                                <small>LaDenny2000 × XandrWolf</small>
-                                <strong>Армрестлинг</strong>
+                                <small>Армрестлинг и силовые</small>
+                                <strong>Каталог упражнений</strong>
                                 <span>{{ armCatalog.length }} упражнения &nbsp; ↗</span>
                             </span>
                             <img class="dumbbell" src="./dumbbell.png" alt="">
@@ -1110,7 +1109,7 @@
                             </h3>
                         </div>
 
-                        <button class="library-action" @click="openLibrary">＋ Из каталога армрестлинга</button>
+                        <button class="library-action" @click="openLibrary">＋ Из каталога упражнений</button>
                         <div v-if="setCount" class="set-progress">
                             <progress :max="setCount" :value="completedCount"></progress>
                             <span>Подходы {{ completedCount }} / {{ setCount }}</span>
@@ -1607,7 +1606,7 @@
 
                 <!-- Экран Статистики -->
                 <section v-else-if="currentView === 'news'" key="news" class="arm-news">
-                    <h1>Мир армрестлинга</h1>
+                    <h1>Армрестлинг и фитнес</h1>
                     <div class="sources"><button v-for="(label,id) in sources" :aria-pressed="source===id" @click="source=id">{{ label }}</button></div>
                     <p v-if="feedNotice" role="status">{{feedNotice}} <button @click="loadFeed">Обновить</button></p>
                     <div class="videos">
@@ -2155,10 +2154,11 @@
                     start?.();
                 };
                 const beginWorkout = names => {
+                    const parts=[...new Set(armCatalog.filter(x=>names.includes(x.name)).map(x=>['Грудь','Спина','Плечи','Ноги'].includes(x.group)?x.group:'Армрестлинг'))];
                     const workout = {
                         id: generateId(),
-                        title: names.length ? 'Армрестлинг' : '',
-                        sport: names.length ? 'armwrestling' : undefined,
+                        title: parts.join(' + '),
+                        sport: parts.length===1 && parts[0]==='Армрестлинг' ? 'armwrestling' : undefined,
                         date: new Date().toLocaleDateString('sv-SE'),
                         notes: '',
                         exercises: names.map(makeExercise)
@@ -2345,7 +2345,7 @@
                 ]);
 
                 const currentView = ref('home');
-                const sources={all:'Все',iron:'Железный рейтинг',david:'Давид Шамей',body:'Body Mania'};
+                const sources={all:'Все',iron:'Железный рейтинг',david:'Давид Шамей',body:'Body Mania',nikulin:'Александр Никулин'};
                 const feed=ref([]), source=ref('all'), feedNotice=ref(''), folded=ref(false);
                 async function loadFeed(){
                     if(!feed.value.length){
@@ -3311,6 +3311,7 @@
                 const group = ref('');
                 const channel = ref('');
                 const selection = ref([]);
+                const catalogChannels=[...new Set(armCatalog.flatMap(x=>x.channels))];
                 const groups = [...new Set(armCatalog.map(item => item.group))];
                 const normalize = text => text.toLowerCase().replaceAll('ё', 'е');
                 const results = computed(() => {
@@ -3784,7 +3785,7 @@
                 return {
                     workouts, stickers, currentView, activeWorkout, sortedWorkouts, uniqueExerciseNames,
                     createWorkout, openWorkout, closeWorkout, deleteWorkout,
-                    library, libraryList, query, group, channel, selection, groups, results, armCatalog,
+                    library, libraryList, query, group, channel, selection, groups, catalogChannels, results, armCatalog,
                     resetFilters, openLibrary, applySelection, setCount, completedCount,
                     hands, previousSet, reuseSet, holding, elapsed, startHold, stopHold, cancelHold, switchMode,
                     addExercise, removeExercise, moveExercise, addSet, removeSet, toggleAllSets, checkExerciseStatus,

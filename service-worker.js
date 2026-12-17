@@ -1,5 +1,5 @@
-const CACHE_NAME = 'project-atlant-pro-v14';
-const DYNAMIC_CACHE_NAME = 'project-atlant-pro-dynamic-v14';
+const CACHE_NAME = 'project-atlant-pro-v15';
+const DYNAMIC_CACHE_NAME = 'project-atlant-pro-dynamic-v15';
 
 // Статические ресурсы для стратегии Cache First
 const STATIC_ASSETS = [

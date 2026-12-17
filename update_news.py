@@ -5,6 +5,7 @@ from xml.etree import ElementTree as ET
 from datetime import datetime
 
 sources = {
+    'nikulin': 'UCAz8RtwSCEbc4D17YOfcWzw',
     'iron': 'UCR12vzOkLwW761AIufqdelg',
     'david': 'UCTjsU27iyIC9T93SJwW3COw',
     'body': 'UCWUi0SCvgAGNJyS3Jmfibow',
@@ -32,6 +33,8 @@ for key, channel in sources.items():
             if not re.fullmatch('[a-zA-Z0-9_-]{11}',video) or not title: continue
             if key == 'david':
                 if not re.search(r'душн\w*\s+(разбор|разговор)',title,re.I): continue
+            elif key == 'nikulin':
+                if not re.search(r'тренир|бодибилд|натурал|мышц|упражнен|гантел|присед|жим|хват|спин[аыу]|груд|плеч|дельт|бицепс|трицепс|подтяг|штанг|тяга|пресс|квадрицеп|питан|калори|массон|ног[иа]|силов', title, re.I): continue
             elif not topic.search(title): continue
             datetime.fromisoformat(date)
             items[video] = dict(id=video,title=title[:200],date=date,source=key)
