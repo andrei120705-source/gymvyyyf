@@ -1,11 +1,11 @@
-const CACHE_NAME = 'project-atlant-pro-v15';
-const DYNAMIC_CACHE_NAME = 'project-atlant-pro-dynamic-v15';
+const CACHE_NAME = 'project-atlant-pro-v16';
+const DYNAMIC_CACHE_NAME = 'project-atlant-pro-dynamic-v16';
 
 // Статические ресурсы для стратегии Cache First
 const STATIC_ASSETS = [
     './',
     './index.html',
-    './diary.css','./news.json',
+    './atlas.js','./diary.css','./news.json',
     './plans.js',
     './diary-excel.js',
     './exceljs.min.js',
@@ -20,6 +20,8 @@ const STATIC_ASSETS = [
     './vue.global.prod.js',
     './chart.js',
 ];
+const atlasFiles=['three.min.js','atlas/male.bin','atlas/female.bin','atlas/arm.bin',...Array.from({length:6},(_,i)=>'atlas/map'+i+'.jpg')];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE_NAME).then(c=>Promise.allSettled(atlasFiles.map(path=>c.add('./'+path))))));
 self.addEventListener('install', e=>e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(STATIC_ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate', e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('project-atlant-pro-') && k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch', e=>{

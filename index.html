@@ -572,7 +572,7 @@
         }
     </style>
     <link rel="stylesheet" href="./diary.css">
-    <script src="./arm-catalog.js"></script>
+    <script defer src="./three.min.js"></script><script src="./atlas.js"></script><script src="./arm-catalog.js"></script>
     <script src="./kidyn-plans.js"></script>
     <script src="./vault.js"></script><script src="./purify.min.js"></script><script src="./plans.js"></script>
     <script src="./diary-excel.js"></script>
@@ -615,6 +615,37 @@
     </script>
 
     <div id="app">
+        <dialog class="atlas" :ref="el=>atlas.dialog=el" @close="atlas.clear">
+          <div class="atlas-bar"><strong>3D-анатомия</strong><button aria-label="Закрыть анатомию" @click="atlas.dialog.close()">✕</button></div>
+          <div class="atlas-tabs">
+            <button v-for="(label,id) in {male:'Мужчина',female:'Женщина',arm:'Армрестлинг'}" :aria-pressed="atlas.mode===id" @click="atlas.show(id)">{{label}}</button>
+          </div>
+          <div class="atlas-scroll">
+           <div class="atlas-stage">
+            <canvas :ref="el=>atlas.canvas=el" aria-label="Модель тела" @pointerdown="atlas.down" @pointermove="atlas.move" @pointerup="atlas.up" @pointercancel="atlas.cancel"></canvas>
+            <p v-if="atlas.status" role="status">{{atlas.status}}</p>
+            <aside><button aria-label="Приблизить" @click="atlas.zoom(1.22)">＋</button><button aria-label="Отдалить" @click="atlas.zoom(.82)">−</button><button aria-label="Повернуть на 180 градусов" @click="atlas.rotate">↻</button></aside>
+            <button v-if="atlas.mode==='arm'" :aria-pressed="atlas.deep" @click="atlas.layer">{{atlas.deep?'Все слои':'Глубокий слой'}}</button>
+           </div>
+           <div class="atlas-data">
+            <select aria-label="Зона тела" v-model="atlas.zone" @change="atlas.choose">
+             <option value="">Нажмите на мышцу или выберите зону</option>
+             <option v-for="z in atlas.choices" :key="z">{{z}}</option>
+            </select>
+            <p v-if="!atlas.info">Вращайте модель пальцем. Выберите зону, чтобы увидеть упражнения из каталога.</p>
+            <template v-else>
+             <p>{{atlas.info.description}}</p>
+             <label v-for="item in atlas.info.items" :key="item.key">
+              <input type="checkbox" v-model="selection" :value="item.name">
+              <span>{{item.name}}<small>{{item.gear}}</small></span>
+              <a :href="item.video.url" target="_blank" rel="noopener noreferrer" @click.stop aria-label="Видео на YouTube">▶</a>
+             </label>
+            </template>
+            <small>Условная карта мышц. Границы зон приблизительные.</small>
+           </div>
+          </div>
+          <footer><button @click="selection=[]" :disabled="!selection.length">Очистить</button><button :disabled="!selection.length" @click="atlas.apply">{{currentView==='home'?'Создать тренировку':'Добавить'}} · {{selection.length}}</button></footer>
+        </dialog>
         <dialog ref="library" class="library" aria-labelledby="library-title" @click.self="library.close()">
             <section>
                 <div class="library-head">
@@ -801,11 +832,11 @@
                             <span>
                                 <small>Армрестлинг и силовые</small>
                                 <strong>Каталог упражнений</strong>
-                                <span>{{ armCatalog.length }} упражнения &nbsp; ↗</span>
+                                <span>Упражнений · {{ armCatalog.length }} &nbsp; ↗</span>
                             </span>
                             <img class="dumbbell" src="./dumbbell.png" alt="">
                         </button>
-                        <button class="start-session" @click="createWorkout">
+                        <button class="atlas-open" @click="atlas.open">3D-анатомия <span>Выбрать мышцы ↗</span></button><button class="start-session" @click="createWorkout">
                             <span aria-hidden="true">＋</span> Новая тренировка
                         </button>
                     </div>
@@ -1109,7 +1140,7 @@
                             </h3>
                         </div>
 
-                        <button class="library-action" @click="openLibrary">＋ Из каталога упражнений</button>
+                        <button class="library-action" @click="openLibrary">＋ Из каталога упражнений</button><button class="atlas-open" @click="atlas.open">3D-анатомия <span>Выбрать мышцы ↗</span></button>
                         <div v-if="setCount" class="set-progress">
                             <progress :max="setCount" :value="completedCount"></progress>
                             <span>Подходы {{ completedCount }} / {{ setCount }}</span>
@@ -2154,7 +2185,7 @@
                     start?.();
                 };
                 const beginWorkout = names => {
-                    const parts=[...new Set(armCatalog.filter(x=>names.includes(x.name)).map(x=>['Грудь','Спина','Плечи','Ноги'].includes(x.group)?x.group:'Армрестлинг'))];
+                    const parts=[...new Set(armCatalog.filter(x=>names.includes(x.name)).map(x=>['Грудь','Спина','Плечи','Ноги','Пресс'].includes(x.group)?x.group:'Армрестлинг'))];
                     const workout = {
                         id: generateId(),
                         title: parts.join(' + '),
@@ -3353,6 +3384,7 @@
                         showToast('Добавлено упражнений: ' + selection.value.length);
                     }
                 };
+                const atlas=createAtlas(armCatalog,selection,applySelection);
                 const allSets = computed(() => activeWorkout.value?.exercises.flatMap(ex => ex.sets || []) || []);
                 const setCount = computed(() => allSets.value.length);
                 const completedCount = computed(() => allSets.value.filter(set => set.done).length);
@@ -3785,7 +3817,7 @@
                 return {
                     workouts, stickers, currentView, activeWorkout, sortedWorkouts, uniqueExerciseNames,
                     createWorkout, openWorkout, closeWorkout, deleteWorkout,
-                    library, libraryList, query, group, channel, selection, groups, catalogChannels, results, armCatalog,
+                    atlas, library, libraryList, query, group, channel, selection, groups, catalogChannels, results, armCatalog,
                     resetFilters, openLibrary, applySelection, setCount, completedCount,
                     hands, previousSet, reuseSet, holding, elapsed, startHold, stopHold, cancelHold, switchMode,
                     addExercise, removeExercise, moveExercise, addSet, removeSet, toggleAllSets, checkExerciseStatus,

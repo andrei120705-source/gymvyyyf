@@ -14,7 +14,8 @@ const armCatalog = [
       "author": "@LaDenny2000",
       "url": "https://www.youtube.com/shorts/uSeN3KhZ2i4",
       "title": "Упражнение на пронацию!"
-    }
+    },
+    "key": 0
   },
   {
     "name": "Нижняя пронация через основание ладони",
@@ -30,7 +31,8 @@ const armCatalog = [
       "author": "@LaDenny2000",
       "url": "https://www.youtube.com/shorts/mmF6YsbiudI",
       "title": "Зачем тренировать нижнюю пронацию в армрестлинге?"
-    }
+    },
+    "key": 1
   },
   {
     "name": "Пронация с отведением и натяжкой",
@@ -47,7 +49,8 @@ const armCatalog = [
       "author": "@XandrWolf",
       "url": "https://www.youtube.com/shorts/Kzjf82Qwr30",
       "title": "не забываем про отведение в пронаторе"
-    }
+    },
+    "key": 2
   },
   {
     "name": "Пронация в боковом давлении с шагом",
@@ -65,7 +68,8 @@ const armCatalog = [
       "url": "https://www.youtube.com/shorts/Aetz0_-92qk",
       "title": "pronation in sidepressure",
       "caption": "Пронация в боковом давлении · шаг вне кадра"
-    }
+    },
+    "key": 3
   },
   {
     "name": "Подъём Ларрата с пола",
@@ -82,7 +86,8 @@ const armCatalog = [
       "author": "@LaDenny2000",
       "url": "https://www.youtube.com/shorts/gexDSqTb7pA",
       "title": "Подъем Ларрата 62кг"
-    }
+    },
+    "key": 4
   },
   {
     "name": "Пронация из предсупинации на опоре",
@@ -99,7 +104,8 @@ const armCatalog = [
       "author": "@tridentphysicaltherapy",
       "title": "Pronation/Supination with Dumbbell",
       "url": "https://www.youtube.com/watch?v=3RM5thaYNRg&t=22s"
-    }
+    },
+    "key": 5
   },
   {
     "name": "Вход в крюк на блоке или со жгутом",
@@ -116,7 +122,8 @@ const armCatalog = [
       "author": "@XandrWolf",
       "url": "https://www.youtube.com/shorts/onNRy3tsQ5Y",
       "title": "hook imitation"
-    }
+    },
+    "key": 6
   },
   {
     "name": "Высокий крюк с удержанием пронации",
@@ -132,7 +139,8 @@ const armCatalog = [
       "author": "@LaDenny2000",
       "url": "https://www.youtube.com/shorts/ty0IRcsVBQs",
       "title": "Крюк с использованием пронации"
-    }
+    },
+    "key": 7
   },
   {
     "name": "Натяжка с подкруткой в крюк",
@@ -148,7 +156,8 @@ const armCatalog = [
       "author": "@201_armwrestling",
       "title": "Hook Backpressure Variations (2 Vectors)",
       "url": "https://www.youtube.com/watch?v=ipBHS6PWz-k&t=89s"
-    }
+    },
+    "key": 8
   },
   {
     "name": "Бицепс в малом угле",
@@ -165,7 +174,8 @@ const armCatalog = [
       "author": "@LaDenny2000",
       "url": "https://www.youtube.com/watch?v=FiH0FXp6cCw&t=13s",
       "title": "Упражнение на бицепс для крюковика"
-    }
+    },
+    "key": 9
   },
   {
     "name": "Сгибание рук с прямым грифом",
@@ -181,7 +191,8 @@ const armCatalog = [
       "author": "@genhardgym",
       "title": "Сгибание рук со штангой стоя",
       "url": "https://www.youtube.com/watch?v=x6r8lIRaOdQ&t=21s"
-    }
+    },
+    "key": 10
   },
   {
     "name": "Сгибание рук с EZ-грифом",
@@ -197,7 +208,8 @@ const armCatalog = [
       "author": "@geographyFitness",
       "title": "Сгибание рук с EZ-грифом стоя",
       "url": "https://www.youtube.com/watch?v=Iy2g80cAY68&t=17s"
-    }
+    },
+    "key": 11
   },
   {
     "name": "Сгибание руки с односторонней гантелью",
@@ -214,7 +226,8 @@ const armCatalog = [
       "title": "Бицепс и пронатор легко совместимы",
       "url": "https://www.youtube.com/watch?v=Ih9Rh0vv-rU&t=10s",
       "caption": "Сгибание с пронацией · другой вариант гантели"
-    }
+    },
+    "key": 12
   },
   {
     "name": "Переход из открытого крюка в закрытый",
@@ -230,7 +243,8 @@ const armCatalog = [
       "author": "@XandrWolf",
       "url": "https://www.youtube.com/shorts/KFK6pBq47Rk",
       "title": "opened and closed position in hook"
-    }
+    },
+    "key": 13
   },
   {
     "name": "Подъём через отведение («луч»)",
@@ -247,7 +261,8 @@ const armCatalog = [
       "author": "@LaDenny2000",
       "url": "https://www.youtube.com/shorts/3e9K-P2YuHs",
       "title": "Подъем через отведение 41кг"
-    }
+    },
+    "key": 14
   },
   {
     "name": "Скручивание на толстой ручке",
@@ -263,7 +278,8 @@ const armCatalog = [
       "author": "@JonathanTylerAW",
       "title": "Fingertip Wrist-Curl with Fatgrip",
       "url": "https://www.youtube.com/watch?v=b8Nj3_UPfPE"
-    }
+    },
+    "key": 15
   },
   {
     "name": "Удержание на эксцентрической ручке",
@@ -279,7 +295,8 @@ const armCatalog = [
       "author": "@rasmorgan11",
       "title": "Wrist wrench hold",
       "url": "https://www.youtube.com/watch?v=Ycd0ttTOL1A"
-    }
+    },
+    "key": 16
   },
   {
     "name": "Изолированное отведение с контролем фаланги",
@@ -296,7 +313,8 @@ const armCatalog = [
       "author": "@LaDenny2000",
       "url": "https://www.youtube.com/watch?v=xgVanzAhe7M&t=8s",
       "title": "Тренировка отведения изолированно. Армрестлинг"
-    }
+    },
+    "key": 17
   },
   {
     "name": "Горизонтальная натяжка (Drag)",
@@ -312,7 +330,8 @@ const armCatalog = [
       "author": "@ArmFytIndia",
       "title": "Drag Pull (BackPressure)",
       "url": "https://www.youtube.com/watch?v=8Nf_ItcPNyQ"
-    }
+    },
+    "key": 18
   },
   {
     "name": "Вертикальная натяжка",
@@ -328,7 +347,8 @@ const armCatalog = [
       "author": "@damithnamaldissanayake93",
       "title": "Back Pressure lift (Vertical)",
       "url": "https://www.youtube.com/watch?v=1Bc16Ayv8MQ"
-    }
+    },
+    "key": 19
   },
   {
     "name": "Гибридная натяжка",
@@ -344,7 +364,8 @@ const armCatalog = [
       "author": "@Peter.armwrestling.LaLande",
       "title": "Pronated BackPressure",
       "url": "https://www.youtube.com/watch?v=mUSaccYyowY&t=48s"
-    }
+    },
+    "key": 20
   },
   {
     "name": "Боковое давление из центра без натяжки",
@@ -361,7 +382,8 @@ const armCatalog = [
       "author": "@LaDenny2000",
       "url": "https://www.youtube.com/watch?v=mfzPFIN5NDk&t=20s",
       "title": "Как тренировать боковое давление за столом и блоком армрестлинг"
-    }
+    },
+    "key": 21
   },
   {
     "name": "Боковое давление без стола и блока",
@@ -377,7 +399,8 @@ const armCatalog = [
       "author": "@LaDenny2000",
       "url": "https://www.youtube.com/watch?v=GKso3Lcxm5I&t=16s",
       "title": "Тренировка бока в армрестлинге без стола и блока"
-    }
+    },
+    "key": 22
   },
   {
     "name": "Дожим в выигрышной позиции",
@@ -393,7 +416,8 @@ const armCatalog = [
       "author": "@XandrWolf",
       "url": "https://www.youtube.com/shorts/gRJSTyGELh8",
       "title": "winning position training"
-    }
+    },
+    "key": 23
   },
   {
     "name": "Переход из бокового давления в трицепс-пресс",
@@ -411,7 +435,8 @@ const armCatalog = [
       "url": "https://www.youtube.com/shorts/S1CSOjeHAfA",
       "title": "pressing or side pressure in armwrestling",
       "caption": "Сравнение бокового давления и жима"
-    }
+    },
+    "key": 24
   },
   {
     "name": "Отведение в боковом давлении",
@@ -428,7 +453,8 @@ const armCatalog = [
       "author": "@LaDenny2000",
       "title": "Луч + бочина",
       "url": "https://www.youtube.com/watch?v=cCE_t5RsumE"
-    }
+    },
+    "key": 25
   },
   {
     "name": "Переход из крюка в дожим пронацией",
@@ -446,7 +472,8 @@ const armCatalog = [
       "title": "Hook Pronation Exercises",
       "url": "https://www.youtube.com/watch?v=VHsuqaJWSMc&t=285s",
       "caption": "Пронация в крюке · без полного перехода"
-    }
+    },
+    "key": 26
   },
   {
     "name": "Полумолотки с гантелями",
@@ -467,7 +494,8 @@ const armCatalog = [
       "author": "@JustinHancock",
       "title": "Partial Hammer Curls",
       "url": "https://www.youtube.com/watch?v=VGMNBNBz4AI"
-    }
+    },
+    "key": 27
   },
   {
     "name": "Подъём Зоттмана",
@@ -483,7 +511,8 @@ const armCatalog = [
       "author": "@GetHigh",
       "title": "Сгибание Зоттмана",
       "url": "https://www.youtube.com/watch?v=DbbmYSsO8Zo"
-    }
+    },
+    "key": 28
   },
   {
     "name": "Подъём на бицепс обратным хватом",
@@ -499,7 +528,8 @@ const armCatalog = [
       "author": "@SandrisSedis",
       "title": "Reverse Grip Barbell Bicep Curls",
       "url": "https://www.youtube.com/watch?v=Xhy_4a8Vy8I&t=140s"
-    }
+    },
+    "key": 29
   },
   {
     "name": "Пронация в открытом угле (King's Move)",
@@ -520,7 +550,8 @@ const armCatalog = [
       "author": "@LaDenny2000",
       "title": "2 вида кингсмува",
       "url": "https://www.youtube.com/watch?v=CFAlUoUMu6M"
-    }
+    },
+    "key": 30
   },
   {
     "name": "Сгибание запястья под разными углами",
@@ -536,7 +567,8 @@ const armCatalog = [
       "author": "@LaDenny2000",
       "url": "https://www.youtube.com/watch?v=PcQS1db-HP4&t=18s",
       "title": "Качай кисть под разными углами!"
-    }
+    },
+    "key": 31
   },
   {
     "name": "Подтягивания с отягощением",
@@ -551,7 +583,8 @@ const armCatalog = [
       "author": "@LaDenny2000",
       "url": "https://www.youtube.com/shorts/_avIMqbvh7I",
       "title": "Проги по арму в ТГ: LaDenny2000Подтягивания на турнике доп вес +30кг"
-    }
+    },
+    "key": 32
   },
   {
     "name": "Жим в Смите под углом 30°",
@@ -566,7 +599,8 @@ const armCatalog = [
       "author": "Александр Никулин",
       "title": "Жим в Смите под углом 30°",
       "url": "https://www.youtube.com/watch?v=8OkelE0ofmU&t=304s"
-    }
+    },
+    "key": 33
   },
   {
     "name": "Сведение рук в бабочке",
@@ -581,7 +615,8 @@ const armCatalog = [
       "author": "Александр Никулин",
       "title": "Сведение рук в бабочке",
       "url": "https://www.youtube.com/watch?v=8OkelE0ofmU&t=589s"
-    }
+    },
+    "key": 34
   },
   {
     "name": "Жим на грудь в хаммере",
@@ -596,7 +631,8 @@ const armCatalog = [
       "author": "Александр Никулин",
       "title": "Жим на грудь в хаммере",
       "url": "https://www.youtube.com/watch?v=8OkelE0ofmU&t=770s"
-    }
+    },
+    "key": 35
   },
   {
     "name": "Сведение рук в кроссовере",
@@ -611,7 +647,8 @@ const armCatalog = [
       "author": "Александр Никулин",
       "title": "Сведение рук в кроссовере",
       "url": "https://www.youtube.com/watch?v=8OkelE0ofmU&t=1048s"
-    }
+    },
+    "key": 36
   },
   {
     "name": "Тяга верхнего блока широким хватом",
@@ -626,7 +663,8 @@ const armCatalog = [
       "author": "Александр Никулин",
       "title": "Тяга верхнего блока широким хватом",
       "url": "https://www.youtube.com/watch?v=Tq5ZVEx1Gw8&t=106s"
-    }
+    },
+    "key": 37
   },
   {
     "name": "Тяга верхнего блока обратным хватом",
@@ -641,7 +679,8 @@ const armCatalog = [
       "author": "Александр Никулин",
       "title": "Тяга верхнего блока обратным хватом",
       "url": "https://www.youtube.com/watch?v=Tq5ZVEx1Gw8&t=636s"
-    }
+    },
+    "key": 38
   },
   {
     "name": "Тяга верхнего блока с V-рукоятью",
@@ -656,7 +695,8 @@ const armCatalog = [
       "author": "Александр Никулин",
       "title": "Тяга верхнего блока с V-рукоятью",
       "url": "https://www.youtube.com/watch?v=Tq5ZVEx1Gw8&t=2197s"
-    }
+    },
+    "key": 39
   },
   {
     "name": "Тяга в хаммере",
@@ -671,7 +711,8 @@ const armCatalog = [
       "author": "Александр Никулин",
       "title": "Тяга в хаммере",
       "url": "https://www.youtube.com/watch?v=Tq5ZVEx1Gw8&t=1634s"
-    }
+    },
+    "key": 40
   },
   {
     "name": "Мах одной рукой с гантелью",
@@ -686,7 +727,8 @@ const armCatalog = [
       "author": "Александр Никулин",
       "title": "Мах одной рукой с гантелью",
       "url": "https://www.youtube.com/watch?v=CmzWw6uDvsg"
-    }
+    },
+    "key": 41
   },
   {
     "name": "Жим в Смите под углом 70°",
@@ -701,7 +743,8 @@ const armCatalog = [
       "author": "Александр Никулин",
       "title": "Жим в Смите под углом 70°",
       "url": "https://www.youtube.com/watch?v=8OkelE0ofmU&t=1241s"
-    }
+    },
+    "key": 42
   },
   {
     "name": "Обратная бабочка",
@@ -716,7 +759,8 @@ const armCatalog = [
       "author": "Julia Bounty",
       "title": "Обратная бабочка",
       "url": "https://www.youtube.com/watch?v=asOPILeCNAU"
-    }
+    },
+    "key": 43
   },
   {
     "name": "Жим гантелей сидя",
@@ -731,7 +775,8 @@ const armCatalog = [
       "author": "Спортивный Бро",
       "title": "Жим гантелей сидя",
       "url": "https://www.youtube.com/watch?v=dyCjPco52MA"
-    }
+    },
+    "key": 44
   },
   {
     "name": "Разгибание ног сидя",
@@ -746,7 +791,8 @@ const armCatalog = [
       "author": "Александр Никулин",
       "title": "Разгибание ног сидя",
       "url": "https://www.youtube.com/watch?v=EEDG3h04NpU"
-    }
+    },
+    "key": 45
   },
   {
     "name": "Приседания в Смите",
@@ -761,7 +807,8 @@ const armCatalog = [
       "author": "Александр Никулин",
       "title": "Приседания в Смите",
       "url": "https://www.youtube.com/watch?v=EEDG3h04NpU&t=59s"
-    }
+    },
+    "key": 46
   },
   {
     "name": "Жим ногами",
@@ -776,7 +823,8 @@ const armCatalog = [
       "author": "Александр Никулин",
       "title": "Жим ногами",
       "url": "https://www.youtube.com/watch?v=EEDG3h04NpU&t=163s"
-    }
+    },
+    "key": 47
   },
   {
     "name": "Сгибание ног лёжа",
@@ -791,6 +839,55 @@ const armCatalog = [
       "author": "Александр Никулин",
       "title": "Сгибание ног лёжа",
       "url": "https://www.youtube.com/watch?v=EEDG3h04NpU&t=508s"
-    }
+    },
+    "key": 48
+  },
+  {
+    "name": "Супинация и пронация с гантелями",
+    "group": "Супинация",
+    "gear": "Гантели, скамья",
+    "muscles": "Супинатор и пронаторы",
+    "position": "Предплечье лежит на опоре, локоть согнут",
+    "channels": [
+      "Олег Красин"
+    ],
+    "video": {
+      "title": "Супинация и пронация с гантелями",
+      "author": "Олег Красин",
+      "url": "https://www.youtube.com/watch?v=9WOV-OvjXMw"
+    },
+    "key": 49
+  },
+  {
+    "name": "Скручивания лёжа на полу",
+    "group": "Пресс",
+    "gear": "Коврик",
+    "muscles": "Прямая мышца живота",
+    "position": "Лёжа на спине, колени согнуты",
+    "channels": [
+      "ТВОЙ ТРЕНЕР"
+    ],
+    "video": {
+      "title": "Скручивания лёжа на полу",
+      "author": "ТВОЙ ТРЕНЕР",
+      "url": "https://www.youtube.com/watch?v=ofV3K_cHx10"
+    },
+    "key": 50
+  },
+  {
+    "name": "Подъём на носки сидя",
+    "group": "Ноги",
+    "gear": "Тренажёр для икр",
+    "muscles": "Камбаловидная и икроножная мышцы",
+    "position": "Сидя, носки на платформе",
+    "channels": [
+      "Юрий Спасокукоцкий"
+    ],
+    "video": {
+      "title": "Подъём на носки сидя",
+      "author": "Юрий Спасокукоцкий",
+      "url": "https://www.youtube.com/watch?v=Cp_6iKLb1fs"
+    },
+    "key": 51
   }
 ];
