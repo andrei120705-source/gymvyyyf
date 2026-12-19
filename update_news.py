@@ -5,6 +5,7 @@ from xml.etree import ElementTree as ET
 from datetime import datetime
 
 sources = {
+    'bugay': 'UC8BQI6iXlb9qsBj-O5z_RZg',
     'nikulin': 'UCAz8RtwSCEbc4D17YOfcWzw',
     'iron': 'UCR12vzOkLwW761AIufqdelg',
     'david': 'UCTjsU27iyIC9T93SJwW3COw',
@@ -31,7 +32,13 @@ for key, channel in sources.items():
             video = entry.findtext('{*}videoId','')
             date = entry.findtext('{*}published','')[:10]
             if not re.fullmatch('[a-zA-Z0-9_-]{11}',video) or not title: continue
-            if key == 'david':
+            if key == 'bugay':
+                levan = re.search(r'леван|сагинашвили|levan|saginashvili', title, re.I)
+                devon = re.search(r'девон|дэвон|devon', title, re.I)
+                larratt = re.search(r'л[ае]р+ат|lar+at', title, re.I)
+                other = re.search(r'оден|ауден|одэн|auden', title, re.I)
+                if not (levan or devon or (larratt and not other)): continue
+            elif key == 'david':
                 if not re.search(r'душн\w*\s+(разбор|разговор)',title,re.I): continue
             elif key == 'nikulin':
                 if not re.search(r'тренир|бодибилд|натурал|мышц|упражнен|гантел|присед|жим|хват|спин[аыу]|груд|плеч|дельт|бицепс|трицепс|подтяг|штанг|тяга|пресс|квадрицеп|питан|калори|массон|ног[иа]|силов', title, re.I): continue
