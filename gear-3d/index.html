@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Атлас рукояток | Армрестлинг</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#101721;color:#edf3fa}*{box-sizing:border-box}body{margin:0}main{max-width:1180px;margin:auto;padding: clamp(16px,4vw,48px)}h1{font-size:clamp(2rem,4vw,3rem);line-height:1.04;margin:7px 0 12px}.eyebrow{letter-spacing:.14em;color:#9be2bc;text-transform:uppercase;font-size:.73rem;font-weight:700}p{color:#bccbda}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 12px}button{border:1px solid #46566d;background:#172333;border-radius:12px;padding:10px 15px;color:#eaf4fb;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#b4edcf;color:#112820;border-color:#b4edcf;font-weight:700}.grid{display:grid;grid-template-columns: minmax(0,2fr) minmax(230px,1fr);gap:16px}.box{border:1px solid #334455;background:#151f2d;border-radius:18px;overflow:hidden}.stage{position:relative;min-height:320px;aspect-ratio:4/3}.stage img,.stage canvas{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;display:block}.stage canvas{touch-action:none}.control{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:10px 14px;min-height:54px}.control button{font-size:.85rem;padding:6px 12px}.info{padding:18px 22px}.info h2{margin:0;font-size:1.45rem}.info p{margin:12px 0}a{color:#a7e7c2;text-underline-offset:3px}small{color:#aebfd0}button:focus-visible,a:focus-visible{outline:2px solid #afffcd;outline-offset:3px}@media (max-width:740px){.grid{grid-template-columns:1fr}.stage{min-height:245px}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/build/three.module.js"}}</script>
+</head><body><main>
+<div class="eyebrow">Инвентарь • 3D-атлас</div><h1>Рукоятки для армрестлинга</h1>
+<p>Три разных хвата и направления нагрузки. Выбери рукоятку, чтобы рассмотреть её и открыть фотографии производителя.</p>
+<div class="tabs" aria-label="Выбор рукоятки"><button type="button" aria-pressed="true" data-id="cylindrical-core">Цилиндр</button><button type="button" aria-pressed="false" data-id="wrist-wrench">Wrist Wrench</button><button type="button" aria-pressed="false" data-id="multispinner">MultiSpinner</button></div>
+<div class="grid"><section class="box" aria-label="Просмотр модели"><div class="stage" id="stage"><img id="preview" alt="Рендер цилиндрической рукоятки" src="./cylindrical-core.png"></div><div class="control"><small id="status" role="status">Статический вид</small><button type="button" id="reset" hidden>Сбросить вид</button></div></section>
+<aside class="box info"><h2 id="name">Цилиндрическая рукоятка</h2><p id="desc">Толстый прямой хват: статическое удержание и тяги.</p><p id="scale">Формат модели: Ø60 мм.</p><a id="link" href="https://bucovinaequipment.com/product/cylindrical-core/" target="_blank" rel="noopener noreferrer">Фото и описание производителя ↗</a><p><small>Оригинальная учебная визуализация, не чертёж и не руководство по допустимой нагрузке.</small></p></aside></div>
+</main>
+<script>
+const data={
+ 'cylindrical-core':['Цилиндрическая рукоятка','Толстый прямой хват: статическое удержание и тяги с закрытым хватом. У цилиндра по всей длине одинаковый диаметр.','Модель: Ø60 мм. У производителя есть варианты Ø50–80 мм и посадочный стержень Ø16 мм.','https://bucovinaequipment.com/product/cylindrical-core/'],
+ 'wrist-wrench':['Wrist Wrench','Смещённое крепление ремня даёт момент сопротивления: удержание кисти, контроль хвата, работа над пронацией и супинацией в зависимости от крепления и вектора тяги.','Габариты этой модели приблизительные; показан принцип крепления ремня.','https://bucovinaequipment.com/product/wrist-wrench-70/'],
+ 'multispinner':['MultiSpinner','Ремни передают тягу на рукоятку и имитируют элементы работы в борцовском ремне: удержание пальцами, контроль и стабильность кисти.','Рукоятка по масштабу источника: 203 × Ø76 мм. Ремни показаны сложенными.','https://www.armkombat.com/product-page/3-multi-spinner']
+};
+const by=id=>document.getElementById(id);let selected='cylindrical-core';
+function select(id){selected=id;const row=data[id];by('name').textContent=row[0];by('desc').textContent=row[1];by('scale').textContent=row[2];by('link').href=row[3];by('preview').src='./'+id+'.png';by('preview').alt='Рендер: '+row[0];document.querySelectorAll('button[data-id]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===id)));window.dispatchEvent(new CustomEvent('handle-select',{detail:id}));}
+document.querySelectorAll('button[data-id]').forEach(b=>b.addEventListener('click',()=>select(b.dataset.id)));const initial=location.hash.slice(1);select(Object.prototype.hasOwnProperty.call(data,initial)?initial:selected);
+</script>
+<script type="module">
+window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(Object.prototype.hasOwnProperty.call(data,id))select(id);});
+const stage=by('stage'), status=by('status'), preview=by('preview'), reset=by('reset');
+if(location.protocol==='file:'){status.textContent='Для вращения: запусти Start_Viewer.cmd';}
+else try {
+ const THREE=await import('three');
+ const {GLTFLoader}=await import('./vendor/examples/jsm/loaders/GLTFLoader.js');
+ const {OrbitControls}=await import('./vendor/examples/jsm/controls/OrbitControls.js');
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.8));renderer.setClearColor(0x151f2d);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.22;
+ renderer.domElement.setAttribute('aria-label','Интерактивная 3D-модель');renderer.domElement.hidden=true;stage.append(renderer.domElement);
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,1,.001,8), controls=new OrbitControls(camera,renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xdce9ff,0x939594,2.1));
+ function sun(color,power,at){const l=new THREE.DirectionalLight(color,power);l.position.set(...at);scene.add(l);}
+ sun(0xffffff,3.8,[1,1,1]);sun(0xc9d8ff,2.6,[-1,.5,-1]);sun(0xffe6c1,1.1,[0,1,-1]);
+ const draw=()=>renderer.render(scene,camera);controls.addEventListener('change',draw);
+ let object=null,size=.24,stamp=0;
+ function resize(){const {width,height}=stage.getBoundingClientRect();camera.aspect=width/Math.max(1,height);camera.updateProjectionMatrix();renderer.setSize(width,height,false);draw();}
+ function fit(){const af=2*Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*Math.min(1,camera.aspect));const d=(size*.51)/Math.sin(af/2);
+ camera.position.copy(new THREE.Vector3(1,.70,1.25).normalize().multiplyScalar(d));controls.target.set(0,0,0);controls.minDistance=d*.35;controls.maxDistance=d*2.7;controls.update();draw();}
+ new ResizeObserver(resize).observe(stage);reset.addEventListener('click',fit);
+ async function load(id){
+  const key=++stamp;renderer.domElement.style.display='none';preview.style.visibility='visible';reset.hidden=true;status.textContent='Загрузка модели…';
+  try{const gltf=await new GLTFLoader().loadAsync('./'+id+'.glb');if(key!==stamp){gltf.scene.traverse(dispose);return;}
+   if(object){scene.remove(object);object.traverse(dispose);}
+   object=gltf.scene;const bounds=new THREE.Box3().setFromObject(object);size=bounds.getBoundingSphere(new THREE.Sphere()).radius*2;object.position.sub(bounds.getCenter(new THREE.Vector3()));scene.add(object);fit();
+   preview.style.visibility='hidden';renderer.domElement.hidden=false;renderer.domElement.style.display='block';reset.hidden=false;status.textContent='Потяни, чтобы повернуть • прокрутка для масштаба';draw();
+  }catch(e){if(key===stamp){status.textContent='3D недоступно, показано превью';console.error(e);}}
+ }
+ function dispose(o){o.geometry?.dispose();if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.dispose());}}
+ window.addEventListener('handle-select',e=>load(e.detail));resize();load(selected);
+}catch(e){status.textContent='3D недоступно, показано превью';console.error(e);}
+</script></body></html>

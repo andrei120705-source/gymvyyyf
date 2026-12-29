@@ -577,6 +577,19 @@
     <script src="./vault.js"></script><script src="./purify.min.js"></script><script src="./plans.js"></script>
     <script src="./diary-excel.js"></script>
     <script defer src="./exceljs.min.js"></script>
+<style>
+  .gear-atlas{background:#172a2b;color:#e3f9e9;margin:0 12px 12px;border:1px solid #416858;border-radius:12px;padding:12px;}
+  .gear-atlas summary{font-weight:750;cursor:pointer;line-height:1.55;}
+  .gear-atlas p{margin:4px 0 8px;font-size:.92em;}
+  .gear-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+  .gear-card{display:block;border:1px solid #416858;border-radius:9px;overflow:hidden;text-decoration:none;background:#22342f;color:#e3f9e9;}
+  .gear-card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#25323a;}
+  .gear-card span{display:block;padding:5px;font-size:.82em;line-height:1.25;font-weight:650;}
+  .gear-3d-link{display:inline-block;margin:.25rem .4rem .3rem 0;color:#16a34a;text-decoration:underline;text-underline-offset:2px;}
+  .dark .gear-atlas{background:#172a2b;color:#e3f9e9;border-color:#416858;}
+  .dark .gear-3d-link{color:#86efac;}
+  .gear-3d-link:focus-visible,.gear-card:focus-visible,.gear-atlas summary:focus-visible{outline:2px solid #16744d;outline-offset:2px;}
+</style>
 </head>
 
 <body class="text-slate-900 dark:text-slate-100 min-h-screen selection-primary overflow-x-hidden">
@@ -666,6 +679,15 @@
                         </select>
                     </div>
                 </div>
+                <details class="gear-atlas">
+                    <summary>Рукоятки • 3D-атлас</summary>
+                    <p>Три модели, назначение и фото производителей. Откроется интерактивный просмотр.</p>
+                    <div class="gear-cards">
+                        <a class="gear-card" href="./gear-3d/index.html#cylindrical-core" target="_blank" rel="noopener"><img src="./gear-3d/cylindrical-core.png" loading="lazy" alt=""><span>Цилиндр · толстый хват</span></a>
+                        <a class="gear-card" href="./gear-3d/index.html#wrist-wrench" target="_blank" rel="noopener"><img src="./gear-3d/wrist-wrench.png" loading="lazy" alt=""><span>Wrist Wrench · контроль кисти</span></a>
+                        <a class="gear-card" href="./gear-3d/index.html#multispinner" target="_blank" rel="noopener"><img src="./gear-3d/multispinner.png" loading="lazy" alt=""><span>MultiSpinner · удержание пальцами</span></a>
+                    </div>
+                </details>
                 <div class="library-list" ref="libraryList">
                     <article v-for="item in results" :key="item.name">
                         <div class="exercise-choice">
@@ -686,6 +708,9 @@
                                 ▶ {{ item.extraVideo.title }} · {{ item.extraVideo.author }} ↗
                             </a>
                             <p><b>Инвентарь</b> {{ item.gear }}</p>
+                            <a v-if="[6,7,13,15].includes(item.key)" class="gear-3d-link" href="./gear-3d/index.html#cylindrical-core" target="_blank" rel="noopener">Цилиндр: смотреть 3D ↗</a>
+                            <a v-if="item.key === 16" class="gear-3d-link" href="./gear-3d/index.html#wrist-wrench" target="_blank" rel="noopener">Wrist Wrench: смотреть 3D ↗</a>
+                            <a v-if="item.key === 6" class="gear-3d-link" href="./gear-3d/index.html#multispinner" target="_blank" rel="noopener">MultiSpinner: смотреть 3D ↗</a>
                             <p><b>Положение</b> {{ item.position }}</p>
                             <p><b>Мышцы и связки</b> {{ item.muscles }}</p>
                         </details>
